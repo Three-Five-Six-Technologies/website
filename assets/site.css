@@ -591,3 +591,4 @@ h1 .s,h2 .s{padding-right:.04em}
 .page-hero.dark .actions .btn:nth-child(3){background:none;border:0;padding:16px 4px;color:var(--on-dark);text-decoration:underline;text-decoration-color:var(--green);text-underline-offset:6px;text-decoration-thickness:1.5px}
 .page-hero.dark .actions .btn:nth-child(3):hover{color:#fff}
 .spec strong{white-space:nowrap}.spec strong.sm{font-size:clamp(44px,5vw,72px)}
+.wc-grid{align-items:center}
