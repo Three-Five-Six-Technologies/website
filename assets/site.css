@@ -259,6 +259,7 @@ p code,li code,td code,dd code{background:var(--paper-2);border:1px solid var(--
 .callout h3{font-size:19px;margin-bottom:8px}
 .callout ul{margin:10px 0 0 20px}
 .callout li+li{margin-top:6px}
+.callout .actions{margin-top:20px;align-items:center;gap:12px 24px}.callout .actions .more{margin-top:0}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start}
 @media(max-width:820px){.two{grid-template-columns:1fr}}
 
@@ -572,6 +573,7 @@ h1 .s,h2 .s{padding-right:.04em}
 .step{position:relative;padding:22px 22px 24px;background:var(--card);border:1px solid var(--rule);border-top:3px solid var(--green);border-radius:4px}
 .sec-alt .step{background:var(--paper)}
 .step::before{content:"Step " counter(step,decimal-leading-zero);text-transform:uppercase}
+.steps.plans .step::before{content:attr(data-tag)}
 .step h3{font-size:19px}
 .step p{font-size:15.5px;margin-top:4px}
 /* Feature grid: a little more structure */
