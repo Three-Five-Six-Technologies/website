@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Delivery route planner | Three Five Six Technologies</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Snap your delivery tickets and get the fastest route with live traffic, a route map, and Apple Maps and Google Maps links. Free for invited drivers.">
+<link rel="canonical" href="https://threefivesixtech.com/route">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0f1b2d">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Three Five Six Technologies">
+<meta property="og:title" content="Delivery route planner">
+<meta property="og:description" content="Snap your delivery tickets and get the fastest route with live traffic, a route map, and Apple Maps and Google Maps links. Free for invited drivers.">
+<meta property="og:url" content="https://threefivesixtech.com/route">
+<meta property="og:image" content="https://threefivesixtech.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+.rp .wrap{max-width:880px}
+.rp-card{background:var(--card);border:1px solid var(--rule);border-radius:var(--radius);padding:24px;margin-bottom:20px}
+.rp-h{font-size:clamp(22px,2.4vw,28px);display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.rp-n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:16px}
+.rp-mut{color:var(--muted);font-size:15px}
+.rp-st{font-weight:600;color:var(--ink);min-height:1.6em;margin-top:10px}
+.rp-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:14px}
+.rp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-top:14px}
+.rp-f{display:block;font-size:14px;color:var(--muted)}
+.rp-f span{display:block;margin-bottom:4px}
+.rp input:not([type=checkbox]){width:100%;font:16px var(--sans);color:var(--ink);background:#fff;border:1.5px solid var(--rule);border-radius:8px;padding:10px 12px;min-height:44px}
+.rp input[type=checkbox]{width:22px;height:22px;accent-color:var(--green-ink);vertical-align:middle;margin-right:8px}
+.rp-chk{display:flex;align-items:center;font-size:15px;color:var(--ink);padding-top:22px}
+.rp-drop{display:block;border:2px dashed var(--green-ink);border-radius:var(--radius);padding:26px 16px;text-align:center;cursor:pointer;color:var(--ink-soft);background:var(--paper)}
+.rp-drop strong{display:block;font-size:21px;color:var(--ink);margin-bottom:4px}
+.rp-drop.over{background:var(--mint)}
+.rp-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:12px}
+.rp-thumbs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px}
+.rp-tk{border:1px solid var(--rule);border-left:6px solid var(--green);border-radius:10px;padding:14px;margin-bottom:10px;background:#fff}
+.rp-tk.off{border-left-color:var(--rule)}.rp-tk.off .rp-grid{opacity:.5}
+.rp-tk .rp-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.rp-tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--paper-2);margin:6px 6px 0 0}
+.rp-tag.w{background:var(--amber-bg);color:var(--amber-ink)}
+.rp-sum{display:flex;flex-wrap:wrap;gap:26px;margin-bottom:16px}
+.rp-sum div{font-size:14px;color:var(--muted)}.rp-sum b{display:block;font-size:30px;line-height:1.05;color:var(--ink)}
+#map{height:min(62vh,440px);border-radius:var(--radius);border:1px solid var(--rule);margin-bottom:14px;z-index:0}
+.rp-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-bottom:20px}
+.rp-links .btn{justify-content:center}
+.rp-addr{background:var(--paper);border-radius:10px;padding:14px 16px;margin-bottom:20px}
+.rp-addr ol{margin:6px 0 0 22px;color:var(--ink)}
+.rp-line{list-style:none;margin:0;padding:0}
+.rp-line li{position:relative;padding:0 0 22px 52px}
+.rp-line li::before{content:"";position:absolute;left:17px;top:12px;bottom:-12px;width:6px;background:var(--green)}
+.rp-line li:last-child::before{display:none}
+.rp-dot{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;background:#fff;border:5px solid var(--green);display:grid;place-items:center;font-weight:800;color:var(--ink)}
+.rp-line .se .rp-dot{border-color:var(--ink)}
+.rp-line .done .rp-dot{background:var(--green);color:#fff}
+.rp-line .done h3{text-decoration:line-through}
+.rp-line h3{font-size:19px;padding-top:6px}
+.rp-line .a{font-weight:600;color:var(--ink)}
+.rp-line .m{font-size:14px;color:var(--muted)}
+.rp-note{display:inline-block;background:var(--amber-bg);color:var(--amber-ink);font-weight:600;font-size:14px;padding:3px 9px;border-radius:6px;margin-top:4px}
+.rp-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.rp-acts .btn{padding:9px 14px;font-size:15px;min-height:44px}
+.rp-link{background:none;border:0;color:var(--green-ink);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
+.rp-run{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--rule-soft);color:var(--ink)}
+.rp-pin{width:30px;height:30px;border-radius:50%;background:#fff;border:4px solid #0a6e52;color:#0f1b2d;font:800 13px/22px var(--sans);text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.rp-pin.s{border-color:#0f1b2d;background:#0f1b2d;color:#fff}
+@media (prefers-reduced-motion:reduce){.rp *{transition:none!important;animation:none!important}}
+</style>
+
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><div class="wrap">
+  <a href="/" class="brand" aria-label="Three Five Six Technologies home"><svg xmlns="http://www.w3.org/2000/svg" class="wordmark" role="img" aria-label="Three Five Six Technologies" viewBox="-1.0 20.6 602.6 82.4"><path d="M35.05859375 45.41015625H25.244140625V32.421875H8.203125V45.41015625H0.9765625V58.056640625H8.203125V84.814453125C8.203125 95.21484375 14.306640625 100.78125 25.87890625 100.78125C29.1015625 100.78125 32.71484375 100.439453125 36.5234375 99.365234375L34.326171875 86.962890625C33.3984375 87.20703125 30.76171875 87.548828125 29.58984375 87.548828125C26.513671875 87.548828125 25.244140625 86.181640625 25.244140625 83.30078125V58.056640625H35.05859375ZM58.83984375 68.84765625C58.83984375 62.5 62.599609375 58.740234375 68.166015625 58.740234375C73.732421875 58.740234375 77.052734375 62.40234375 77.052734375 68.5546875V100.0H94.09375V65.234375C94.09375 52.880859375 86.623046875 44.7265625 75.197265625 44.7265625C66.701171875 44.7265625 61.427734375 49.21875 58.498046875 56.25V27.24609375H41.798828125V100.0H58.83984375ZM103.32421875 100.0H120.365234375V70.21484375C120.365234375 63.671875 125.00390625 59.27734375 131.302734375 59.27734375C133.353515625 59.27734375 136.4296875 59.619140625 138.041015625 60.15625V45.3125C136.625 44.970703125 134.818359375 44.7265625 133.20703125 44.7265625C127.201171875 44.7265625 122.416015625 48.193359375 120.462890625 55.37109375H119.876953125V45.41015625H103.32421875ZM168.755859375 101.025390625C181.98828125 101.025390625 190.923828125 95.01953125 193.658203125 85.546875L178.47265625 83.056640625C177.10546875 86.71875 173.638671875 88.671875 169.048828125 88.671875C162.603515625 88.671875 158.2578125 84.765625 157.96484375 76.85546875H194.439453125V72.55859375C194.439453125 54.541015625 183.453125 44.7265625 168.12109375 44.7265625C151.71484375 44.7265625 141.216796875 56.0546875 141.216796875 72.900390625C141.216796875 90.380859375 151.6171875 101.025390625 168.755859375 101.025390625ZM158.0625 66.943359375C158.697265625 60.9375 162.26171875 57.080078125 168.267578125 57.080078125C174.224609375 57.080078125 177.59375 60.7421875 178.27734375 66.943359375ZM226.814453125 101.025390625C240.046875 101.025390625 248.982421875 95.01953125 251.716796875 85.546875L236.53125 83.056640625C235.1640625 86.71875 231.697265625 88.671875 227.107421875 88.671875C220.662109375 88.671875 216.31640625 84.765625 216.0234375 76.85546875H252.498046875V72.55859375C252.498046875 54.541015625 241.51171875 44.7265625 226.1796875 44.7265625C209.7734375 44.7265625 199.275390625 56.0546875 199.275390625 72.900390625C199.275390625 90.380859375 209.67578125 101.025390625 226.814453125 101.025390625ZM216.12109375 66.943359375C216.755859375 60.9375 220.3203125 57.080078125 226.326171875 57.080078125C232.283203125 57.080078125 235.65234375 60.7421875 236.3359375 66.943359375ZM291.85546875 45.41015625H280.91796875V42.333984375C280.91796875 39.111328125 282.28515625 37.158203125 286.337890625 37.158203125C288.046875 37.158203125 290.0 37.5 291.26953125 37.841796875L294.00390625 25.390625C292.001953125 24.8046875 287.36328125 23.828125 282.529296875 23.828125C271.591796875 23.828125 263.974609375 29.98046875 263.974609375 42.48046875V45.41015625H254.794921875V58.056640625H263.974609375V100.0H280.91796875V58.056640625H291.85546875ZM298.400390625 100.0H315.44140625V45.41015625H298.400390625ZM306.896484375 39.013671875C311.779296875 39.013671875 315.734375 35.3515625 315.734375 30.810546875C315.734375 26.26953125 311.779296875 22.607421875 306.896484375 22.607421875C302.0625 22.607421875 298.107421875 26.26953125 298.107421875 30.810546875C298.107421875 35.3515625 302.0625 39.013671875 306.896484375 39.013671875ZM339.955078125 100.0H359.681640625L379.5546875 45.41015625H361.78125L353.7734375 72.119140625C352.30859375 77.05078125 351.185546875 81.982421875 350.111328125 87.255859375C348.98828125 81.982421875 347.81640625 77.001953125 346.302734375 72.119140625L338.1484375 45.41015625H320.1796875ZM409.68359375 101.025390625C422.916015625 101.025390625 431.8515625 95.01953125 434.5859375 85.546875L419.400390625 83.056640625C418.033203125 86.71875 414.56640625 88.671875 409.9765625 88.671875C403.53125 88.671875 399.185546875 84.765625 398.892578125 76.85546875H435.3671875V72.55859375C435.3671875 54.541015625 424.380859375 44.7265625 409.048828125 44.7265625C392.642578125 44.7265625 382.14453125 56.0546875 382.14453125 72.900390625C382.14453125 90.380859375 392.544921875 101.025390625 409.68359375 101.025390625ZM398.990234375 66.943359375C399.625 60.9375 403.189453125 57.080078125 409.1953125 57.080078125C415.15234375 57.080078125 418.521484375 60.7421875 419.205078125 66.943359375ZM465.30078125 101.025390625C480.193359375 101.025390625 490.88671875 93.798828125 490.88671875 82.568359375C490.88671875 74.658203125 485.662109375 69.873046875 474.822265625 67.822265625L464.373046875 65.869140625C459.685546875 64.94140625 458.220703125 63.232421875 458.220703125 61.03515625C458.220703125 58.251953125 461.443359375 56.4453125 465.544921875 56.4453125C470.134765625 56.4453125 473.259765625 58.59375 474.28515625 62.255859375L489.32421875 59.86328125C487.419921875 50.48828125 478.923828125 44.7265625 465.251953125 44.7265625C450.603515625 44.7265625 441.228515625 51.171875 441.228515625 62.060546875C441.228515625 70.41015625 446.599609375 75.732421875 457.390625 77.783203125L466.912109375 79.638671875C471.453125 80.56640625 473.6015625 81.982421875 473.6015625 84.521484375C473.6015625 87.3046875 470.720703125 89.0625 465.935546875 89.0625C460.125 89.0625 457.048828125 86.62109375 455.681640625 81.884765625L439.861328125 84.375C441.765625 94.82421875 451.3359375 101.025390625 465.30078125 101.025390625ZM497.626953125 100.0H514.66796875V45.41015625H497.626953125ZM506.123046875 39.013671875C511.005859375 39.013671875 514.9609375 35.3515625 514.9609375 30.810546875C514.9609375 26.26953125 511.005859375 22.607421875 506.123046875 22.607421875C501.2890625 22.607421875 497.333984375 26.26953125 497.333984375 30.810546875C497.333984375 35.3515625 501.2890625 39.013671875 506.123046875 39.013671875ZM519.943359375 100.0H537.66796875L542.84375 90.52734375C544.69921875 87.060546875 546.26171875 83.49609375 547.775390625 79.98046875C549.38671875 83.49609375 551.046875 87.060546875 552.90234375 90.52734375L558.17578125 100.0H576.14453125L559.0546875 72.0703125L575.412109375 45.41015625H557.638671875L553.244140625 53.22265625C551.33984375 56.640625 549.728515625 60.25390625 548.166015625 63.76953125C546.603515625 60.25390625 545.041015625 56.689453125 543.234375 53.22265625L539.03515625 45.41015625H520.96875L536.88671875 71.97265625Z" fill="#0f1b2d"/><rect x="583.2" y="83.7" width="16.4" height="16.4" rx="3.3" fill="#12b886"/></svg></a>
+  <button class="menu-btn" aria-expanded="false" aria-controls="navlinks">Menu</button>
+  <ul class="navlinks" id="navlinks">
+    <li><a href="/#apps">Apps</a></li><li><a href="/ai/">AI for BC</a></li><li><a href="/#services">Services</a></li><li><a href="/website-care/">Website Care</a></li><li><a href="/help/">Help</a></li><li><a class="login" href="https://portal.threefivesixtech.com">Client login</a></li><li><a class="cta" href="/#contact" data-contact="project">Contact us</a></li>
+  </ul>
+</div></header>
+<main id="main">
+<section class="page-hero slim"><div class="wrap">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/">Home</a></li><li aria-current="page">Route planner</li></ol></nav>
+  <div class="page-hero-grid"><div class="margin">
+    <h1>Delivery route planner</h1>
+    <p class="lead">Snap your delivery tickets. We read the addresses and give you the fastest order with live traffic, a map of the route, and one-tap Apple Maps and Google Maps links.</p>
+    <p class="meta-line">Free for invited drivers. Photos aren't stored; they're read and thrown away.</p>
+  </div></div>
+</div></section>
+
+<section class="sec rp" id="tool"><div class="wrap">
+
+  <div class="rp-card" id="gate">
+    <h2 class="rp-h">Enter your access code</h2>
+    <form id="gateform" class="rp-row">
+      <label class="rp-f" style="flex:1 1 220px"><span>Access code</span><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" required></label>
+      <button class="btn btn-dark" type="submit" id="unlock">Unlock</button>
+    </form>
+    <p class="rp-st" id="gst" role="status"></p>
+    <p class="rp-mut">Don't have a code? <a href="/#contact" data-contact="other">Ask us for one</a>.</p>
+  </div>
+
+  <div id="app" hidden>
+    <div class="rp-card">
+      <h2 class="rp-h"><span class="rp-n">1</span>Snap the tickets</h2>
+      <label class="rp-drop" for="photos" id="drop"><strong>Add ticket photos</strong>Take photos or pick screenshots, up to 20 at a time. Overlapping tickets are fine.</label>
+      <input id="photos" type="file" accept="image/*" multiple hidden>
+      <div class="rp-thumbs" id="thumbs"></div>
+      <div class="rp-grid">
+        <label class="rp-f"><span>Start from</span><input id="start" autocomplete="street-address" placeholder="Your shop's address"></label>
+        <label class="rp-f"><span>Delivery day</span><input id="day" type="date"></label>
+        <label class="rp-f"><span>Leaving at</span><input id="leave" type="time" value="09:00"></label>
+        <label class="rp-chk"><input id="back" type="checkbox" checked> End back at the start</label>
+      </div>
+      <div class="rp-row"><button class="btn btn-dark" id="read" disabled>Read tickets and plan</button><button class="btn btn-line" id="clearp">Clear photos</button><button class="btn btn-line" id="fresh">Start a new run</button></div>
+      <p class="rp-st" id="st1" role="status"></p>
+    </div>
+
+    <div class="rp-card">
+      <h2 class="rp-h"><span class="rp-n">2</span>Check the stops</h2>
+      <p class="rp-mut" id="tkhint">Tickets show up here once they're read, and the route is planned right away. Fix anything that looks wrong, then plan again.</p>
+      <div id="tks"></div>
+      <div class="rp-row"><button class="btn btn-line" id="addt">Add a stop by hand</button><button class="btn btn-dark" id="plan" disabled>Plan the route</button></div>
+      <p class="rp-st" id="st2" role="status"></p>
+    </div>
+
+    <div class="rp-card" id="routecard">
+      <h2 class="rp-h"><span class="rp-n">3</span>Drive the route</h2>
+      <div id="route"><p class="rp-mut">Your route, map and links show up here.</p></div>
+      <p class="rp-st" id="st3" role="status"></p>
+    </div>
+
+    <div class="rp-card">
+      <h2 class="rp-h">Recent routes on this phone</h2>
+      <div id="runs" class="rp-mut">None yet.</div>
+      <p class="rp-mut" style="margin-top:14px"><button class="rp-link" id="forget">Use a different access code</button></p>
+    </div>
+  </div>
+
+</div></section>
+</main>
+<footer class="foot"><div class="wrap">
+  <div class="foot-grid">
+    <div class="foot-brand"><a href="/" class="brand" aria-label="Three Five Six Technologies home"><svg xmlns="http://www.w3.org/2000/svg" class="wordmark" aria-hidden="true" viewBox="-1.0 20.6 602.6 82.4"><path d="M35.05859375 45.41015625H25.244140625V32.421875H8.203125V45.41015625H0.9765625V58.056640625H8.203125V84.814453125C8.203125 95.21484375 14.306640625 100.78125 25.87890625 100.78125C29.1015625 100.78125 32.71484375 100.439453125 36.5234375 99.365234375L34.326171875 86.962890625C33.3984375 87.20703125 30.76171875 87.548828125 29.58984375 87.548828125C26.513671875 87.548828125 25.244140625 86.181640625 25.244140625 83.30078125V58.056640625H35.05859375ZM58.83984375 68.84765625C58.83984375 62.5 62.599609375 58.740234375 68.166015625 58.740234375C73.732421875 58.740234375 77.052734375 62.40234375 77.052734375 68.5546875V100.0H94.09375V65.234375C94.09375 52.880859375 86.623046875 44.7265625 75.197265625 44.7265625C66.701171875 44.7265625 61.427734375 49.21875 58.498046875 56.25V27.24609375H41.798828125V100.0H58.83984375ZM103.32421875 100.0H120.365234375V70.21484375C120.365234375 63.671875 125.00390625 59.27734375 131.302734375 59.27734375C133.353515625 59.27734375 136.4296875 59.619140625 138.041015625 60.15625V45.3125C136.625 44.970703125 134.818359375 44.7265625 133.20703125 44.7265625C127.201171875 44.7265625 122.416015625 48.193359375 120.462890625 55.37109375H119.876953125V45.41015625H103.32421875ZM168.755859375 101.025390625C181.98828125 101.025390625 190.923828125 95.01953125 193.658203125 85.546875L178.47265625 83.056640625C177.10546875 86.71875 173.638671875 88.671875 169.048828125 88.671875C162.603515625 88.671875 158.2578125 84.765625 157.96484375 76.85546875H194.439453125V72.55859375C194.439453125 54.541015625 183.453125 44.7265625 168.12109375 44.7265625C151.71484375 44.7265625 141.216796875 56.0546875 141.216796875 72.900390625C141.216796875 90.380859375 151.6171875 101.025390625 168.755859375 101.025390625ZM158.0625 66.943359375C158.697265625 60.9375 162.26171875 57.080078125 168.267578125 57.080078125C174.224609375 57.080078125 177.59375 60.7421875 178.27734375 66.943359375ZM226.814453125 101.025390625C240.046875 101.025390625 248.982421875 95.01953125 251.716796875 85.546875L236.53125 83.056640625C235.1640625 86.71875 231.697265625 88.671875 227.107421875 88.671875C220.662109375 88.671875 216.31640625 84.765625 216.0234375 76.85546875H252.498046875V72.55859375C252.498046875 54.541015625 241.51171875 44.7265625 226.1796875 44.7265625C209.7734375 44.7265625 199.275390625 56.0546875 199.275390625 72.900390625C199.275390625 90.380859375 209.67578125 101.025390625 226.814453125 101.025390625ZM216.12109375 66.943359375C216.755859375 60.9375 220.3203125 57.080078125 226.326171875 57.080078125C232.283203125 57.080078125 235.65234375 60.7421875 236.3359375 66.943359375ZM291.85546875 45.41015625H280.91796875V42.333984375C280.91796875 39.111328125 282.28515625 37.158203125 286.337890625 37.158203125C288.046875 37.158203125 290.0 37.5 291.26953125 37.841796875L294.00390625 25.390625C292.001953125 24.8046875 287.36328125 23.828125 282.529296875 23.828125C271.591796875 23.828125 263.974609375 29.98046875 263.974609375 42.48046875V45.41015625H254.794921875V58.056640625H263.974609375V100.0H280.91796875V58.056640625H291.85546875ZM298.400390625 100.0H315.44140625V45.41015625H298.400390625ZM306.896484375 39.013671875C311.779296875 39.013671875 315.734375 35.3515625 315.734375 30.810546875C315.734375 26.26953125 311.779296875 22.607421875 306.896484375 22.607421875C302.0625 22.607421875 298.107421875 26.26953125 298.107421875 30.810546875C298.107421875 35.3515625 302.0625 39.013671875 306.896484375 39.013671875ZM339.955078125 100.0H359.681640625L379.5546875 45.41015625H361.78125L353.7734375 72.119140625C352.30859375 77.05078125 351.185546875 81.982421875 350.111328125 87.255859375C348.98828125 81.982421875 347.81640625 77.001953125 346.302734375 72.119140625L338.1484375 45.41015625H320.1796875ZM409.68359375 101.025390625C422.916015625 101.025390625 431.8515625 95.01953125 434.5859375 85.546875L419.400390625 83.056640625C418.033203125 86.71875 414.56640625 88.671875 409.9765625 88.671875C403.53125 88.671875 399.185546875 84.765625 398.892578125 76.85546875H435.3671875V72.55859375C435.3671875 54.541015625 424.380859375 44.7265625 409.048828125 44.7265625C392.642578125 44.7265625 382.14453125 56.0546875 382.14453125 72.900390625C382.14453125 90.380859375 392.544921875 101.025390625 409.68359375 101.025390625ZM398.990234375 66.943359375C399.625 60.9375 403.189453125 57.080078125 409.1953125 57.080078125C415.15234375 57.080078125 418.521484375 60.7421875 419.205078125 66.943359375ZM465.30078125 101.025390625C480.193359375 101.025390625 490.88671875 93.798828125 490.88671875 82.568359375C490.88671875 74.658203125 485.662109375 69.873046875 474.822265625 67.822265625L464.373046875 65.869140625C459.685546875 64.94140625 458.220703125 63.232421875 458.220703125 61.03515625C458.220703125 58.251953125 461.443359375 56.4453125 465.544921875 56.4453125C470.134765625 56.4453125 473.259765625 58.59375 474.28515625 62.255859375L489.32421875 59.86328125C487.419921875 50.48828125 478.923828125 44.7265625 465.251953125 44.7265625C450.603515625 44.7265625 441.228515625 51.171875 441.228515625 62.060546875C441.228515625 70.41015625 446.599609375 75.732421875 457.390625 77.783203125L466.912109375 79.638671875C471.453125 80.56640625 473.6015625 81.982421875 473.6015625 84.521484375C473.6015625 87.3046875 470.720703125 89.0625 465.935546875 89.0625C460.125 89.0625 457.048828125 86.62109375 455.681640625 81.884765625L439.861328125 84.375C441.765625 94.82421875 451.3359375 101.025390625 465.30078125 101.025390625ZM497.626953125 100.0H514.66796875V45.41015625H497.626953125ZM506.123046875 39.013671875C511.005859375 39.013671875 514.9609375 35.3515625 514.9609375 30.810546875C514.9609375 26.26953125 511.005859375 22.607421875 506.123046875 22.607421875C501.2890625 22.607421875 497.333984375 26.26953125 497.333984375 30.810546875C497.333984375 35.3515625 501.2890625 39.013671875 506.123046875 39.013671875ZM519.943359375 100.0H537.66796875L542.84375 90.52734375C544.69921875 87.060546875 546.26171875 83.49609375 547.775390625 79.98046875C549.38671875 83.49609375 551.046875 87.060546875 552.90234375 90.52734375L558.17578125 100.0H576.14453125L559.0546875 72.0703125L575.412109375 45.41015625H557.638671875L553.244140625 53.22265625C551.33984375 56.640625 549.728515625 60.25390625 548.166015625 63.76953125C546.603515625 60.25390625 545.041015625 56.689453125 543.234375 53.22265625L539.03515625 45.41015625H520.96875L536.88671875 71.97265625Z" fill="#0f1b2d"/><rect x="583.2" y="83.7" width="16.4" height="16.4" rx="3.3" fill="#12b886"/></svg></a>
+      <p>Apps and consulting for Microsoft Dynamics 365 Business Central, and Website Care for small businesses.</p></div>
+    <div><h4>Apps</h4><ul>
+      <li><a href="/ai-guardrails/">AI Guardrails</a></li>
+      <li><a href="/edi/">TFS EDI</a></li>
+      <li><a href="/telemetry-monitor/">Telemetry Monitor</a></li>
+      <li><a href="/ai-guardrails/planner">Permissions Planner</a></li>
+    </ul></div>
+    <div><h4>Work with us</h4><ul>
+      <li><a href="/ai/">AI for Business Central</a></li>
+      <li><a href="/#services">Consulting</a></li>
+      <li><a href="/website-care/">Website Care</a></li>
+      <li><a href="/#contact" data-contact="project">Send us a message</a></li>
+      <li><a href="mailto:sales@threefivesixtech.com">sales@threefivesixtech.com</a></li>
+    </ul></div>
+    <div><h4>Help</h4><ul>
+      <li><a href="https://portal.threefivesixtech.com">Client login</a></li>
+      <li><a href="/portal">About the client portal</a></li>
+      <li><a href="/support">Support</a></li>
+      <li><a href="/help/">Docs and guides</a></li>
+      <li><a href="/telemetry-monitor/setup">Telemetry setup</a></li>
+      <li><a href="/help/ai-guardrails/permissions-101">Permissions 101</a></li>
+      <li><a href="mailto:support@threefivesixtech.com">support@threefivesixtech.com</a></li>
+    </ul></div>
+  </div>
+  <div class="foot-legal"><span>&copy; <span id="yr">2026</span> Three Five Six Technologies LLC &middot; PO Box 343, Draper, UT 84020</span><span>Microsoft, Dynamics 365, and Business Central are trademarks of the Microsoft group of companies.</span></div>
+</div></footer>
+<dialog class="cf" id="cf" aria-labelledby="cf-title"><div class="cf-in">
+  <button class="cf-x" type="button" aria-label="Close" data-close>&times;</button>
+  <div class="cf-head"><h2 id="cf-title">Tell us what you need</h2><p>Leave your email and a few lines, and we'll get back to you.</p></div>
+  <form id="cf-form" novalidate>
+    <div class="cf-two">
+      <label><span>Name <em>(optional)</em></span><input name="name" autocomplete="name" maxlength="120"></label>
+      <label><span>Company <em>(optional)</em></span><input name="company" autocomplete="organization" maxlength="160"></label>
+    </div>
+    <label><span>Email</span><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@company.com"></label>
+    <label><span>What's it about?</span><select name="topic"><option value="project">A new project</option><option value="setup">Consulting and setup</option><option value="extension">Custom extension</option><option value="golive">Go-live data</option><option value="reporting">Reporting</option><option value="ai">AI for Business Central</option><option value="guardrails">AI Guardrails early access</option><option value="edi">TFS EDI early access</option><option value="telemetry">Telemetry Monitor early access</option><option value="website">Website Care</option><option value="support">Help with a problem (existing clients)</option><option value="other">Something else</option></select></label>
+    <label><span>Message <em>(optional)</em></span><textarea name="message" maxlength="5000" placeholder="What's going on in Business Central?"></textarea></label>
+    <label class="cf-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+    <p class="cf-err" role="alert"></p>
+    <div class="cf-end"><span>We only use your email to reply.</span><button class="btn btn-dark" type="submit">Send message</button></div>
+  </form>
+  <div class="cf-done" role="status"><h2>Message sent</h2><p>Thanks for reaching out. We'll reply to <b class="cf-to"></b> soon.</p><button class="btn btn-line" type="button" data-close>Close</button></div>
+</div></dialog>
+<script src="/assets/site.js" defer></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+{
+const API='https://func-threefivesix-contact.azurewebsites.net/api/';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc=encodeURIComponent,pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const nice=s=>{const d=new Date(s+'T12:00');return isNaN(d)?(s||'no date'):d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
+const tclock=d=>d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+const full=t=>[t.address,t.city,((t.state||'')+' '+(t.zip||'')).trim()].filter(Boolean).join(', ');
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+let S=Object.assign({tickets:[],plan:null,delivered:{},start:'',day:today(),leave:'09:00',back:true,runId:null},store.get('rp-state',{}));
+let code=store.get('rp-code','');let photos=[];let map=null;
+const save=()=>store.set('rp-state',S);
+
+async function post(path,body){
+  let res;try{res=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,...body})})}catch{throw{code:'network',error:"Couldn't reach the planner. Check your connection."}}
+  const j=await res.json().catch(()=>({}));
+  if(!res.ok||!j.ok){if(j.code==='bad_code'){lock(j.error)}throw{code:j.code||'error',error:j.error||'Something went wrong. Try again.'}}
+  return j;
+}
+function lock(msg){code='';store.set('rp-code','');$('app').hidden=true;$('gate').hidden=false;$('gst').textContent=msg||''}
+function unlockUI(){$('gate').hidden=true;$('app').hidden=false;putSettings();renderTickets();renderRoute();drawRuns()}
+$('gateform').addEventListener('submit',async e=>{e.preventDefault();const c=$('code').value.trim();if(!c)return;$('unlock').disabled=true;$('gst').textContent='Checking…';code=c;
+  try{await post('route-check',{});store.set('rp-code',c);$('gst').textContent='';unlockUI()}catch(err){if(err.code!=='bad_code')code=c;$('gst').textContent=err.error;if(err.code==='paused'||err.code==='not_setup'){}}
+  $('unlock').disabled=false});
+$('forget').onclick=()=>lock('');
+if(code)unlockUI();
+
+function putSettings(){$('start').value=S.start;$('day').value=S.day;$('leave').value=S.leave;$('back').checked=!!S.back}
+for(const k of['start','day','leave'])$(k).addEventListener('input',e=>{S[k]=e.target.value;if(k==='day'){S.tickets.forEach(t=>{if(t.date)t.include=t.date===S.day});renderTickets()}save()});
+$('back').addEventListener('change',e=>{S.back=e.target.checked;save()});
+const st=(n,m)=>{$('st'+n).textContent=m||''};
+
+/* photos */
+async function shrink(f){const bmp=await createImageBitmap(f);const k=Math.min(1,1568/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}
+function drawThumbs(){$('thumbs').innerHTML='';photos.forEach(u=>{const i=document.createElement('img');i.src=u;i.alt='Ticket photo';$('thumbs').append(i)});$('read').disabled=!photos.length}
+async function addFiles(fs){let bad=0;for(const f of fs){if(photos.length>=20)break;try{photos.push(await shrink(f))}catch{bad++}}drawThumbs();st(1,(bad?bad+" photo(s) couldn't be opened. ":'')+(fs.length+photos.length>20&&photos.length===20?'Only 20 photos fit in one run. ':'')+photos.length+' photo'+(photos.length===1?'':'s')+' ready.')}
+$('photos').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';addFiles(fs)});
+const dz=$('drop');for(const ev of['dragover','dragenter'])dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')});dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');addFiles([...(e.dataTransfer?.files||[])].filter(f=>/^image\//.test(f.type)))});
+$('clearp').onclick=()=>{photos=[];drawThumbs();st(1,'')};
+$('fresh').onclick=()=>{photos=[];S.tickets=[];S.plan=null;S.delivered={};S.runId=null;save();drawThumbs();renderTickets();renderRoute();st(1,'Cleared. Add photos for the next run.')};
+
+let seq=0;
+function norm(r){const s=v=>String(v??'').trim();const t={id:'t'+Date.now().toString(36)+(seq++),order:s(r.order),recipient:s(r.recipient),company:s(r.company),address:s(r.address),city:s(r.city),state:s(r.state),zip:s(r.zip),phone:s(r.phone),date:s(r.date),product:s(r.product),notes:s(r.notes),isBusiness:!!r.isBusiness,unsure:Array.isArray(r.unsure)?r.unsure.map(s):[]};t.include=t.date?t.date===S.day:true;return t}
+
+$('read').onclick=async()=>{
+  if(!photos.length)return;$('read').disabled=true;
+  const batches=[];for(let i=0;i<photos.length;i+=3)batches.push(photos.slice(i,i+3));
+  let added=0,failed=0,done=0,next=0,stop=false,lastErr='';
+  st(1,`Reading ${photos.length} photo${photos.length>1?'s':''}…`);
+  const one=async b=>{
+    try{const j=await post('route-read',{images:batches[b].map(u=>u.split(',')[1])});
+      for(const r of(Array.isArray(j.tickets)?j.tickets:[])){const key=String(r.order||'').trim();
+        if(key&&S.tickets.some(t=>t.order===key))continue;
+        if(!key&&S.tickets.some(t=>t.address&&t.address===r.address))continue;
+        S.tickets.push(norm(r));added++}
+      batches[b].ok=true;renderTickets();save();
+    }catch(e){failed++;lastErr=e.error;if(['bad_code','paused','not_setup','network'].includes(e.code))stop=true}
+    done+=batches[b].length;st(1,`Read ${Math.min(done,photos.length)} of ${photos.length} photos · ${S.tickets.length} stops so far…`);
+  };
+  const lane=async()=>{while(!stop&&next<batches.length)await one(next++)};
+  await Promise.all([lane(),lane()]);
+  photos=batches.filter(b=>!b.ok).flat();drawThumbs();
+  st(1,(added?`Found ${added} ticket${added>1?'s':''}.`:'No new tickets found.')+(failed?' '+lastErr+(photos.length?' The photos that failed are still here to retry.':''):''));
+  if(S.tickets.some(t=>t.include&&t.address))planRoute();
+};
+
+/* tickets */
+const F=[['recipient','Recipient'],['company','Business / C/O'],['address','Street'],['city','City'],['state','State'],['zip','ZIP'],['phone','Phone'],['date','Delivery date','date'],['notes','Notes for the driver']];
+function renderTickets(){
+  $('tks').innerHTML=S.tickets.map(t=>`<div class="rp-tk${t.include?'':' off'}" data-id="${esc(t.id)}">
+   <div class="rp-top"><label class="rp-chk" style="padding:0"><input type="checkbox" data-f="include"${t.include?' checked':''}><b>${esc(t.recipient||'New stop')}</b>${t.order?'&nbsp;<span class="rp-mut">#'+esc(t.order)+'</span>':''}</label><button class="btn btn-line" data-act="rm" style="min-height:40px;padding:6px 12px">Remove</button></div>
+   <div>${t.date&&t.date!==S.day?`<span class="rp-tag w">For ${esc(nice(t.date))}</span>`:''}${t.unsure?.length?`<span class="rp-tag w">Check: ${esc(t.unsure.join(', '))}</span>`:''}${t.product?`<span class="rp-tag">${esc(t.product)}</span>`:''}</div>
+   <div class="rp-grid">${F.map(([f,l,ty])=>`<label class="rp-f"><span>${l}</span><input data-f="${f}" type="${ty||'text'}" value="${esc(t[f])}"></label>`).join('')}</div></div>`).join('');
+  $('tkhint').hidden=!!S.tickets.length;
+  const n=S.tickets.filter(t=>t.include).length;$('plan').disabled=!n;$('plan').textContent=n?`Plan the route (${n} stop${n>1?'s':''})`:'Plan the route';
+}
+$('tks').addEventListener('input',e=>{const f=e.target.dataset.f,c=e.target.closest('.rp-tk');if(!f||!c)return;const t=S.tickets.find(x=>x.id===c.dataset.id);if(!t)return;
+  if(e.target.type==='checkbox'){t[f]=e.target.checked;c.classList.toggle('off',!t.include);const n=S.tickets.filter(x=>x.include).length;$('plan').disabled=!n;$('plan').textContent=n?`Plan the route (${n} stop${n>1?'s':''})`:'Plan the route'}else t[f]=e.target.value;save()});
+$('tks').addEventListener('click',e=>{if(e.target.closest('[data-act=rm]')){const id=e.target.closest('.rp-tk').dataset.id;S.tickets=S.tickets.filter(t=>t.id!==id);save();renderTickets()}});
+$('addt').onclick=()=>{const t=norm({date:S.day});S.tickets.push(t);renderTickets();save();document.querySelector(`[data-id="${t.id}"] input[data-f=recipient]`)?.focus()};
+$('plan').onclick=()=>planRoute();
+
+/* plan */
+async function planRoute(){
+  const stops=S.tickets.filter(t=>t.include&&t.address);
+  if(!S.start.trim()){st(2,'Add a start address first.');$('start').focus();return}
+  if(!stops.length){st(2,'Add a street address to at least one stop.');return}
+  if(stops.length>25){st(2,'25 stops is the most one route can hold. Untick some and plan again.');return}
+  $('plan').disabled=true;st(2,'Planning the fastest route with live traffic…');
+  try{
+    const leave=new Date(S.day+'T'+(S.leave||'09:00'));
+    const j=await post('route-plan',{start:S.start,back:S.back,leave:isNaN(leave)?'':leave.toISOString(),stops:stops.map(t=>({id:t.id,address:full(t)}))});
+    S.plan={order:j.order,legs:j.legs,returnLeg:j.returnLeg,start:j.start,departure:j.departure,leaveLocal:isNaN(leave)||leave<new Date()?new Date().toISOString():leave.toISOString(),back:S.back,startAddr:S.start};
+    S.delivered={};S.runId='r'+Date.now();save();keepRun();
+    st(2,'');renderRoute();$('routecard').scrollIntoView({behavior:'smooth'});
+  }catch(e){st(2,e.error)}
+  renderTickets();
+}
+
+/* route */
+function gLinks(pts){const out=[];for(let i=0;i<pts.length-1;i+=10){const s=pts.slice(i,i+11);out.push('https://www.google.com/maps/dir/?api=1&origin='+enc(s[0])+'&destination='+enc(s[s.length-1])+(s.length>2?'&waypoints='+s.slice(1,-1).map(enc).join('%7C'):'')+'&travelmode=driving')}return out}
+const apple=a=>'https://maps.apple.com/?daddr='+enc(a)+'&dirflg=d';
+const hm=m=>m>=60?Math.floor(m/60)+'h '+Math.round(m%60)+'m':Math.round(m)+' min';
+function decode(str){let i=0,lat=0,lng=0;const pts=[];while(i<str.length){let b,sh=0,r=0;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);lat+=r&1?~(r>>1):r>>1;sh=0;r=0;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);lng+=r&1?~(r>>1):r>>1;pts.push([lat/1e5,lng/1e5])}return pts}
+function renderRoute(){
+  const el=$('route'),P=S.plan;
+  if(map){map.remove();map=null}
+  if(!P||!P.order?.length){el.innerHTML='<p class="rp-mut">Your route, map and links show up here.</p>';return}
+  const by=id=>S.tickets.find(t=>t.id===id);
+  const ord=P.order.map(by).filter(Boolean);
+  const legs=P.legs||[];const ret=P.back?P.returnLeg:null;
+  const drive=legs.reduce((a,l)=>a+(l.minutes||0),0)+(ret?.minutes||0);
+  const miles=legs.reduce((a,l)=>a+(l.miles||0),0)+(ret?.miles||0);
+  const usual=legs.reduce((a,l)=>a+(l.usualMinutes||l.minutes||0),0)+(ret?(ret.usualMinutes||ret.minutes||0):0);
+  let t=new Date(P.leaveLocal);const eta=[];legs.forEach((l,i)=>{t=new Date(t.getTime()+(l.minutes||0)*60000);eta[i]=new Date(t);t=new Date(t.getTime()+5*60000)});
+  const backAt=ret?new Date(t.getTime()+(ret.minutes||0)*60000):null;
+  const pts=[P.startAddr,...ord.map(full)];if(P.back)pts.push(P.startAddr);
+  const links=gLinks(pts);const left=ord.filter(x=>!S.delivered[x.id]).length;
+  el.innerHTML=`<div class="rp-sum"><div><b>${ord.length}</b>stops</div><div><b>${left}</b>still to deliver</div><div><b>${miles.toFixed(0)}</b>miles</div><div><b>${hm(drive)}</b>driving${drive>usual+4?', '+hm(drive-usual)+' of it traffic':''}</div>${backAt?`<div><b>${esc(tclock(backAt))}</b>back at start</div>`:''}</div>
+  <div id="map" role="img" aria-label="Map of the route"></div>
+  <div class="rp-links">${links.map((u,i)=>`<a class="btn btn-dark" href="${esc(u)}" target="_blank" rel="noopener">${links.length>1?'Google Maps, part '+(i+1):'Whole route in Google Maps'}</a>`).join('')}${(()=>{const nx=ord.find(x=>!S.delivered[x.id]);return nx?`<a class="btn btn-line" href="${esc(apple(full(nx)))}" target="_blank" rel="noopener">Next stop in Apple Maps</a>`:''})()}<button class="btn btn-line" data-act="copy">Copy route</button></div>
+  <div class="rp-addr"><b>Addresses in order</b><ol>${ord.map(x=>'<li>'+esc(full(x))+'</li>').join('')}</ol></div>
+  <ol class="rp-line"><li class="se"><span class="rp-dot">S</span><h3>Start</h3><div class="a">${esc(P.startAddr)}</div><div class="m">Leave ${esc(tclock(new Date(P.leaveLocal)))}</div></li>
+  ${ord.map((x,i)=>`<li class="${S.delivered[x.id]?'done':''}" data-id="${esc(x.id)}"><span class="rp-dot">${S.delivered[x.id]?'✓':i+1}</span>
+   <h3>${esc(x.recipient||'Stop')}${x.company?' <span class="rp-mut">'+esc(x.company)+'</span>':''}</h3>
+   <div class="a">${esc(full(x))}</div>
+   <div class="m">${legs[i]?esc(legs[i].miles)+' mi · '+esc(hm(legs[i].minutes))+' drive · arrive about '+esc(tclock(eta[i])):''}${S.delivered[x.id]?' · delivered '+esc(S.delivered[x.id]):''}</div>
+   ${x.notes?`<div class="rp-note">${esc(x.notes)}</div>`:''}
+   <div class="rp-acts"><a class="btn btn-line" href="${esc(apple(full(x)))}" target="_blank" rel="noopener">Apple Maps</a><a class="btn btn-line" href="${esc('https://www.google.com/maps/dir/?api=1&destination='+enc(full(x))+'&travelmode=driving')}" target="_blank" rel="noopener">Google Maps</a>${x.phone?`<a class="btn btn-line" href="tel:${esc(x.phone.replace(/[^\d+]/g,''))}">Call ${esc(x.phone)}</a>`:''}<button class="btn ${S.delivered[x.id]?'btn-line':'btn-dark'}" data-act="done">${S.delivered[x.id]?'Undo':'Delivered'}</button></div></li>`).join('')}
+  ${P.back?`<li class="se"><span class="rp-dot">E</span><h3>Back to start</h3><div class="a">${esc(P.startAddr)}</div>${ret?`<div class="m">${esc(ret.miles)} mi · ${esc(hm(ret.minutes))}</div>`:''}</li>`:''}</ol>`;
+  drawMap(ord,legs,ret,P);
+}
+function drawMap(ord,legs,ret,P){
+  if(!window.L){$('map').textContent='The map could not load. The links below still work.';return}
+  map=L.map('map',{scrollWheelZoom:false});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+  const all=[];
+  [...legs,...(ret?[ret]:[])].forEach(l=>{if(l.polyline){const p=decode(l.polyline);all.push(...p);L.polyline(p,{color:'#0a6e52',weight:5,opacity:.85}).addTo(map)}});
+  const pin=(ll,txt,cls)=>L.marker(ll,{icon:L.divIcon({className:'',html:`<div class="rp-pin ${cls||''}">${txt}</div>`,iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map);
+  if(P.start){pin([P.start.lat,P.start.lng],'S','s');all.push([P.start.lat,P.start.lng])}
+  legs.forEach((l,i)=>{if(l.end){const x=ord[i];pin([l.end.lat,l.end.lng],S.delivered[x?.id]?'✓':String(i+1)).bindPopup(esc(x?.recipient||'')+'<br>'+esc(x?full(x):''));all.push([l.end.lat,l.end.lng])}});
+  if(all.length)map.fitBounds(all,{padding:[24,24]});else map.setView([39.5,-98.5],4);
+}
+$('route').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;
+  if(b.dataset.act==='copy'){const ord=S.plan.order.map(id=>S.tickets.find(t=>t.id===id)).filter(Boolean);const txt=`Route for ${nice(S.day)}\nStart: ${S.plan.startAddr}\n`+ord.map((t,i)=>`${i+1}. ${t.recipient}${t.company?' ('+t.company+')':''} - ${full(t)}${t.phone?' - '+t.phone:''}${t.notes?' - '+t.notes:''}`).join('\n')+'\n\n'+gLinks([S.plan.startAddr,...ord.map(full),...(S.plan.back?[S.plan.startAddr]:[])]).join('\n');
+    navigator.clipboard?.writeText(txt).then(()=>st(3,'Route copied.'),()=>st(3,"Couldn't copy on this device."));return}
+  const id=b.closest('li')?.dataset.id;if(!id)return;
+  if(S.delivered[id])delete S.delivered[id];else S.delivered[id]=tclock(new Date());
+  save();keepRun();renderRoute();
+});
+
+/* recent routes on this device */
+function keepRun(){if(!S.runId)return;const runs=store.get('rp-runs',[]).filter(r=>r.runId!==S.runId);runs.unshift({runId:S.runId,day:S.day,tickets:S.tickets,plan:S.plan,delivered:S.delivered,created:Date.now()});store.set('rp-runs',runs.slice(0,10));drawRuns()}
+function drawRuns(){const runs=store.get('rp-runs',[]);const el=$('runs');if(!runs.length){el.textContent='None yet.';return}
+  el.innerHTML=runs.map(r=>`<div class="rp-run"><span><b>${esc(nice(r.day))}</b> · ${r.plan?.order?.length||0} stops · ${Object.keys(r.delivered||{}).length} delivered</span><button class="btn btn-line" data-run="${esc(r.runId)}" style="min-height:40px;padding:6px 12px"${r.runId===S.runId?' disabled':''}>${r.runId===S.runId?'Open now':'Open'}</button></div>`).join('')}
+$('runs').addEventListener('click',e=>{const id=e.target.closest('[data-run]')?.dataset.run;const r=store.get('rp-runs',[]).find(x=>x.runId===id);if(!r)return;
+  Object.assign(S,{runId:r.runId,day:r.day,tickets:r.tickets||[],plan:r.plan,delivered:r.delivered||{}});save();putSettings();renderTickets();renderRoute();drawRuns();$('routecard').scrollIntoView({behavior:'smooth'})});
+}
+</script>
+
+
+</body></html>
