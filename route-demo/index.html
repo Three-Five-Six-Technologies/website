@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Delivery app demo | Three Five Six Technologies</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="A clickable demo of a florist delivery app with made-up customers: routes, first-time customer checks, and proof-of-delivery photos and signatures.">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#1f4a33">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Mrs+Saint+Delafield&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f8,#121a15);--card:light-dark(#fff,#1a241d);--ink:light-dark(#18241c,#eef2ee);--mut:light-dark(#5d6b61,#a7b3aa);--rule:light-dark(#e7dfe2,#2c3a30);--g:light-dark(#1f4a33,#7fc79a);--gd:#1f4a33;--p:light-dark(#d6336c,#ff7aa6);--pb:light-dark(#fde8ef,#3a1e29);--gb:light-dark(#e4f2e9,#1d3326)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+header{background:var(--gd);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:0}
+h1,h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px;margin-bottom:6px}
+header p{margin:6px 0 18px;color:#cfe3d6}
+.demo{display:inline-block;background:#ff7aa6;color:#2a0d18;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;margin-bottom:10px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;background:none;border:0;color:#cfe3d6;font:600 15px Inter,sans-serif;padding:14px 16px;min-height:48px;border-radius:12px 12px 0 0;cursor:pointer}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding-block:24px 56px}
+.mut{color:var(--mut)}.sm{font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chip{border:1.5px solid var(--rule);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;min-height:44px;font:500 15px Inter,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--g);border-color:var(--g);color:var(--bg)}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;font:600 15px Inter,sans-serif;cursor:pointer;background:var(--g);color:var(--bg)}
+.btn.line{background:none;border:1.5px solid var(--rule);color:var(--ink)}
+.btn.pink{background:var(--p);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+.prog{height:12px;background:var(--rule);border-radius:99px;overflow:hidden;margin:14px 0 6px}.prog i{display:block;height:100%;background:var(--p);border-radius:99px;transition:width .4s}
+.big{font-family:"DM Serif Display",serif;font-size:44px;line-height:1}
+.stops{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px}
+.stop{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:16px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:start}
+.num{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--gb);color:var(--g)}
+.stop.done .num{background:var(--g);color:var(--bg)}
+.stop.next{border-color:var(--p);box-shadow:0 0 0 2px var(--pb)}
+.stop.next .num{background:var(--p);color:#fff}
+.stop b{font-size:17px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--gb);color:var(--g);margin-left:4px}
+.tag.p{background:var(--pb);color:var(--p)}
+.thumbs{display:flex;gap:8px}.thumbs img,.thumbs svg{width:64px;height:64px;border-radius:8px;border:1px solid var(--rule);object-fit:cover;background:#fff}
+@media(max-width:600px){.stop{grid-template-columns:36px minmax(0,1fr)}.num{width:36px;height:36px}.stop .act{grid-column:1/-1}}
+.look{background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:20px;display:grid;gap:12px}
+.look input,.sig input{font:16px Inter,sans-serif;padding:12px 14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;min-height:48px}
+.verdict{border-radius:14px;padding:16px 18px}
+.verdict.ret{background:var(--pb)}.verdict.ret h3{color:var(--p)}
+.verdict.new{background:var(--gb)}.verdict.new h3{color:var(--g)}
+.verdict h3{margin:0 0 4px;font-size:20px}
+.verdict ul{margin:8px 0 0;padding-left:20px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:800px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule);font-size:15px}
+th{font-size:13px;color:var(--mut);font-weight:600}
+tr.cl{cursor:pointer}tr.cl:hover{background:var(--gb)}
+.proofs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:18px}
+.pf{background:var(--card);border:1px solid var(--rule);border-radius:16px;overflow:hidden}
+.pf .ph{aspect-ratio:4/3;display:block;width:100%;object-fit:cover;background:#ddd}
+.pf .bd{padding:12px 14px}
+.pf .sg{background:#fff;border-radius:8px;border:1px solid var(--rule);height:70px;width:100%;display:block;margin-top:8px;object-fit:contain}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,25,15,.6)}
+.sig{padding:20px;display:grid;gap:12px}
+canvas{width:100%;height:200px;background:#fff;border:1.5px solid var(--rule);border-radius:12px;touch-action:none;cursor:crosshair}
+.hist{list-style:none;padding:0;margin:8px 0 0}.hist li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+</head><body>
+<header class="pad"><div class="wrap">
+  <span class="demo">Demo · all data is made up</span>
+  <h1>Larkspur Lane Flowers</h1>
+  <p id="today">Deliveries, customers and proof, off paper</p>
+  <nav role="tablist">
+    <button role="tab" id="t-route" aria-selected="true">Today's route</button>
+    <button role="tab" id="t-look" aria-selected="false">First-time check</button>
+    <button role="tab" id="t-book" aria-selected="false">Customer book</button>
+    <button role="tab" id="t-proof" aria-selected="false">Proof of delivery</button>
+  </nav>
+</div></header>
+
+<main class="pad"><div class="wrap">
+  <section id="v-route">
+    <div class="row" id="drivers"></div>
+    <div class="prog"><i id="bar"></i></div>
+    <div class="row" style="justify-content:space-between"><span><span class="big" id="cnt"></span> <span class="mut" id="cntl"></span></span><span class="mut sm" id="eta"></span></div>
+    <ol class="stops" id="stops"></ol>
+  </section>
+
+  <section id="v-look" hidden>
+    <div class="grid2">
+      <div class="look">
+        <h2>Is this caller really new?</h2>
+        <p class="mut" style="margin:0">Type a name, phone number or delivery address while they're on the line.</p>
+        <input id="q" placeholder="e.g. 555-210-4471 or 1420 Larkspur" autocomplete="off">
+        <div class="row sm"><span class="mut">Try:</span>
+          <button class="chip" data-try="(555) 388-9012">New number, old address</button>
+          <button class="chip" data-try="Dana Whitfield">Name only</button>
+          <button class="chip" data-try="88 Juniper Way">A genuinely new address</button>
+        </div>
+        <div id="res"></div>
+      </div>
+      <div>
+        <h2>Why it matters</h2>
+        <p class="mut">On paper, the only check is the owner's memory. Here every past order is searchable by phone, name and every address it went to, so a repeat buyer calling from a new number still turns up.</p>
+        <div class="verdict new" style="margin-top:14px"><h3 id="savedN">$0 saved so far</h3><span class="sm">First-time discounts caught in this demo session (15% off a typical $75 order).</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-book" hidden>
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>Customer book</h2><input id="bq" placeholder="Search customers" style="font:16px Inter;padding:10px 14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px;width:min(320px,100%)"></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Phone</th><th>Main address</th><th>Orders</th><th>Last order</th><th>Spent</th></tr></thead><tbody id="book"></tbody></table></div>
+  </section>
+
+  <section id="v-proof" hidden>
+    <h2>Proof of delivery</h2>
+    <p class="mut" style="margin:0">Every delivered stop, with its stamped door photo and the signature. Mark a stop delivered on the route to see it land here.</p>
+    <div class="proofs" id="proofs"></div>
+  </section>
+</div></main>
+
+<dialog id="dlg"><form class="sig" id="sf">
+  <h2 id="dt">Sign for delivery</h2>
+  <p class="mut sm" id="dsub" style="margin:0"></p>
+  <label class="sm"><b>Door photo</b> (optional) <input type="file" id="ph" accept="image/*" capture="environment"></label>
+  <canvas id="pad" aria-label="Signature pad, sign with your finger"></canvas>
+  <input id="sn" placeholder="Printed name" autocomplete="off">
+  <div class="row"><button class="btn pink" type="submit">Save &amp; mark delivered</button><button class="btn line" type="button" id="clr">Clear</button><button class="btn line" type="button" id="cx">Cancel</button></div>
+</form></dialog>
+
+<dialog id="cdlg"><div class="sig" id="cbody"></div></dialog>
+
+<footer class="pad" style="padding-block:24px 40px;text-align:center;font-size:14px;color:var(--mut)">A demo by <a href="/" style="color:inherit">Three Five Six Technologies</a>. All shops, customers, names and addresses are made up.</footer>
+<script>
+{
+const C=[
+["Sarah Kim","(555) 210-4471",["1420 Larkspur Ct"],[["2025-02-13","Dozen red roses",89],["2025-05-09","Mother's Day garden mix",65],["2026-02-12","Dozen red roses",95]]],
+["Dana Whitfield","(555) 402-7735",["310 Birchwood Dr","77 Orchard Ln"],[["2025-10-02","Sympathy arrangement",120],["2026-04-18","Birthday tulips",58]]],
+["Marcus Hale","(555) 615-0098",["2219 Canyon View Rd"],[["2026-06-20","Anniversary peonies",110]]],
+["Priya Raman","(555) 733-2210",["45 Sage Hill Ave"],[["2025-12-20","Holiday centerpiece",75],["2026-03-08","Spring bouquet",52],["2026-09-14","Get-well sunflowers",48]]],
+["Tom Becker","(555) 388-1020",["908 Old Mill Rd"],[["2026-11-26","Thanksgiving centerpiece",85]]],
+["Lena Ortiz","(555) 920-4418",["16 Aspen Ridge Ct"],[["2024-05-10","Mother's Day roses",70],["2025-05-09","Mother's Day roses",72],["2026-05-08","Mother's Day roses",78]]],
+["Grace Liu","(555) 274-6631",["5120 Meadowlark Pl"],[["2026-08-01","Wedding shower bouquet",140]]],
+["Ben Carter","(555) 551-8890",["300 Quail Run"],[["2025-07-04","Patriotic mix",45],["2026-02-14","Dozen pink roses",92]]],
+["Olivia Reyes","(555) 640-3127",["1189 Poppy Field Rd"],[["2026-10-30","Fall harvest box",64]]],
+["Jake Morrison","(555) 717-5502",["62 Willow Bend"],[["2025-09-22","Congrats bouquet",55]]],
+["Hannah Park","(555) 863-1194",["2440 Ridgecrest Dr"],[["2026-12-01","Winter white lilies",80]]],
+["Nora Fitzgerald","(555) 190-7726",["731 Cedar Hollow"],[["2023-12-22","Poinsettia",35],["2024-12-20","Poinsettia",38],["2025-12-19","Poinsettia",40]]],
+["Sam Patel","(555) 302-6649",["14 Hummingbird Ln"],[]],
+["Ruth Alvarez","(555) 455-9013",["980 Sunset Terrace"],[["2026-07-11","Birthday roses",70]]],
+["Chris Dunn","(555) 588-2271",["4402 Oak Glen Rd"],[]],
+["Mia Thornton","(555) 609-3388",["27 Foxtail Ct"],[["2026-04-02","Easter lilies",60]]]
+];
+const CUST=C.map((c,i)=>({i,n:c[0],p:c[1],a:c[2],o:c[3].map(x=>({d:x[0],it:x[1],t:x[2]}))}));
+const DR=["Marco","Jess","Tyler"];
+// [cust, recipient, address, item, window, driver, done, time]
+const S=[
+[0,"Sarah Kim","1420 Larkspur Ct","Winter rose bouquet","9–11am",0,1,"9:42am"],
+[3,"Anil Raman","45 Sage Hill Ave","Holiday centerpiece","9–11am",0,1,"10:15am"],
+[11,"Nora Fitzgerald","731 Cedar Hollow","Red poinsettia","10am–12pm",0,1,"10:51am"],
+[12,"Lucy Patel","14 Hummingbird Ln","Birthday tulips","11am–1pm",0,0],
+[1,"Dana Whitfield","77 Orchard Ln","Get-well daisies","12–2pm",0,0],
+[7,"Erin Carter","300 Quail Run","Dozen white roses","1–3pm",0,0],
+[13,"Ruth Alvarez","980 Sunset Terrace","Thank-you posy","2–4pm",0,0],
+[4,"Tom Becker","908 Old Mill Rd","Holiday wreath","9–11am",1,1,"9:30am"],
+[9,"Kayla Morrison","62 Willow Bend","Congrats orchid","10am–12pm",1,1,"11:05am"],
+[14,"Chris Dunn","4402 Oak Glen Rd","Sympathy lilies","12–2pm",1,0],
+[10,"Hannah Park","2440 Ridgecrest Dr","Winter white lilies","1–3pm",1,0],
+[5,"Lena Ortiz","16 Aspen Ridge Ct","Amaryllis pot","10am–12pm",2,1,"10:20am"],
+[15,"Mia Thornton","27 Foxtail Ct","Holiday mini tree","12–2pm",2,0],
+[6,"Grace Liu","5120 Meadowlark Pl","Anniversary peonies","2–4pm",2,0]
+].map((s,k)=>({id:"#"+(4101+k),c:s[0],to:s[1],a:s[2],it:s[3],w:s[4],dr:s[5],done:!!s[6],t:s[7]||"",photo:null,sig:null,signer:s[6]?s[1]:""}));
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const pd=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const fd=s=>pd(s).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+const now=new Date();
+$("#today").textContent=now.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})+" · "+S.length+" deliveries, 3 drivers";
+
+// seeded rand
+const rng=seed=>{seed=(seed*7919+104729)%2147483647||1;for(let i=0;i<5;i++)seed=(seed*16807)%2147483647;return()=>{seed=(seed*16807)%2147483647;return seed/2147483647}};
+const sigSVG=(name,seed)=>{const r=rng(seed*97+13),w=Math.max(220,name.length*15+40),sk=(r()*6-4).toFixed(1);return `<svg viewBox="0 0 ${w} 72" class="sg" role="img" aria-label="Signature of ${esc(name)}"><g transform="rotate(${sk} ${w/2} 36)"><text x="14" y="50" font-family="'Mrs Saint Delafield',cursive" font-size="${38+r()*6|0}" textLength="${w-34}" lengthAdjust="spacingAndGlyphs" fill="#1b2a6b">${esc(name)}</text><path d="M12 ${58+r()*4|0} q${w*.4|0} ${-6-r()*6|0} ${w-30} ${-2-r()*6|0}" fill="none" stroke="#1b2a6b" stroke-width="1.4" stroke-linecap="round"/></g></svg>`};
+const DOORS=[["#1f3d33","#2f5d50"],["#5e1f29","#8a2f3c"],["#1a2f4b","#2b4a72"],["#222","#3d3d3d"],["#4a3560","#6b4f8a"],["#7a4a1c","#a8692e"]],WALL=[["#ece6dc","#c9bfb0"],["#dfe5e8","#b4bec4"],["#e9dccd","#c4b29c"],["#d9dfd3","#aeb8a6"]];
+const FL=[["#c2255c","#f06595"],["#e64980","#fcc2d7"],["#f8f3ee","#ffffff"],["#d9480f","#ffa94d"],["#9c36b5","#e599f7"],["#e8590c","#ffd8a8"]];
+let U=0;
+const rose=(x,y,R,c,u)=>`<g transform="translate(${x} ${y})"><circle r="${R}" fill="url(#rg${u}_${c})"/><path d="M${-R*.55} ${R*.1} Q0 ${-R*.9} ${R*.55} ${R*.05} M${-R*.35} ${R*.35} Q${R*.1} ${-R*.4} ${R*.45} ${R*.4} M${-R*.15} ${-R*.1} q${R*.25} ${-R*.3} ${R*.3} ${R*.1}" fill="none" stroke="#0003" stroke-width="${(R*.12).toFixed(1)}" stroke-linecap="round"/><circle cx="${-R*.3}" cy="${-R*.35}" r="${R*.28}" fill="#fff3"/></g>`;
+const leaf=(x,y,a,l,u)=>`<ellipse cx="${x}" cy="${y}" rx="${l}" ry="${l*.38}" transform="rotate(${a} ${x} ${y})" fill="url(#lf${u})"/>`;
+const photoSVG=(s,seed)=>{const r=rng(seed*31+7),u=++U,[d1,d2]=DOORS[Math.floor(r()*6)],[w1,w2]=WALL[Math.floor(r()*4)],pal=[0,1,2,3,4,5].sort(()=>r()-.5).slice(0,2);
+const cx0=196,cy0=170;let g="",ro="",dots="";
+for(let i=0;i<9;i++){const a=-150+i*16+r()*8,l=13+r()*7;g+=leaf((cx0+Math.cos(a*Math.PI/180)*24).toFixed(0),(cy0+Math.sin(a*Math.PI/180)*20).toFixed(0),a,l,u)}
+const pos=[[-14,-6],[2,-12],[16,-4],[-6,6],[10,6],[-20,8],[24,8],[2,-26],[-12,-22],[16,-22]];
+pos.forEach(([dx,dy],i)=>{ro+=rose(cx0+dx+(r()*4-2),cy0+dy+(r()*4-2),8+r()*3,pal[i%2],u)});
+for(let i=0;i<16;i++)dots+=`<circle cx="${(cx0-26+r()*52).toFixed(1)}" cy="${(cy0-30+r()*42).toFixed(1)}" r="${(1.3+r()*1.2).toFixed(1)}" fill="#fff" opacity=".9"/>`;
+const grads=pal.map(c=>`<radialGradient id="rg${u}_${c}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${FL[c][1]}"/><stop offset="1" stop-color="${FL[c][0]}"/></radialGradient>`).join("");
+const num=(s.a.match(/^\d+/)||[""])[0];
+return `<svg viewBox="0 0 320 240" class="ph" role="img" aria-label="Door photo at ${esc(s.a)}"><defs>
+<linearGradient id="wl${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${w1}"/><stop offset="1" stop-color="${w2}"/></linearGradient>
+<linearGradient id="dr${u}" x1="0" x2="1"><stop offset="0" stop-color="${d2}"/><stop offset="1" stop-color="${d1}"/></linearGradient>
+<linearGradient id="fl${u}" y1="0" y2="1" x1="0" x2="0"><stop offset="0" stop-color="#a59d92"/><stop offset="1" stop-color="#6f685f"/></linearGradient>
+<linearGradient id="gl${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfe9ee"/><stop offset=".5" stop-color="#8fa3ad"/><stop offset="1" stop-color="#c7d4da"/></linearGradient>
+<linearGradient id="kp${u}" x1="0" x2="1"><stop offset="0" stop-color="#d9b98c"/><stop offset="1" stop-color="#a8855a"/></linearGradient>
+<linearGradient id="lf${u}" x1="0" x2="1"><stop offset="0" stop-color="#5c8f4e"/><stop offset="1" stop-color="#2f5a2a"/></linearGradient>
+<radialGradient id="vg${u}" cx=".45" cy=".4" r=".8"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>
+<linearGradient id="lt${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6e0" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>${grads}</defs>
+<rect width="320" height="240" fill="url(#wl${u})"/>
+${[...Array(11)].map((_,i)=>`<rect y="${i*16}" width="320" height="2" fill="#0000000d"/><rect y="${i*16+2}" width="320" height="1" fill="#ffffff22"/>`).join("")}
+<rect x="72" y="14" width="136" height="168" fill="#f4f0ea"/><rect x="72" y="14" width="136" height="6" fill="#fff"/><rect x="202" y="14" width="6" height="168" fill="#0000001a"/>
+<rect x="82" y="24" width="20" height="156" fill="url(#gl${u})"/><path d="M84 30 l14 -4 v40 l-14 6z" fill="#fff5"/>
+<rect x="108" y="24" width="90" height="158" fill="url(#dr${u})"/>
+${[[116,32,32,52],[158,32,32,52],[116,94,32,74],[158,94,32,74]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#00000026"/><rect x="${x}" y="${y}" width="${w}" height="2" fill="#ffffff26"/><rect x="${x}" y="${y}" width="2" height="${h}" fill="#ffffff1a"/><rect x="${x+3}" y="${y+3}" width="${w-6}" height="${h-6}" fill="url(#dr${u})"/>`).join("")}
+<rect x="186" y="98" width="6" height="22" rx="3" fill="#b08d3e"/><circle cx="189" cy="104" r="2.6" fill="#f1d58a"/>
+<rect x="222" y="40" width="34" height="20" rx="3" fill="#2b2b2b"/><text x="239" y="54" text-anchor="middle" fill="#f1e6c8" font-size="11" font-family="Georgia,serif">${esc(num)}</text>
+<path d="M0 182 H320 V240 H0Z" fill="url(#fl${u})"/><path d="M60 182 H220 L232 196 H48Z" fill="#c9c2b6"/><path d="M48 196 H232 V200 H48Z" fill="#8a8378"/>
+<path d="M110 204 H214 L226 236 H98Z" fill="#8b6b43"/><path d="M116 208 H208 L218 232 H106Z" fill="none" stroke="#5e472b" stroke-width="2"/>
+<g><path d="M30 182 h36 l-4 40 h-28z" fill="#9a5a3a"/><path d="M30 182 h36 v6 h-36z" fill="#b8704a"/><path d="M34 222 h28" stroke="#0003" stroke-width="3"/>${[[-30,20],[-60,24],[-90,26],[-120,24],[-150,20],[-75,30],[-105,30]].map(([a,l])=>leaf((48+Math.cos(a*Math.PI/180)*14).toFixed(0),(176+Math.sin(a*Math.PI/180)*16).toFixed(0),a,l*.7,u)).join("")}</g>
+<ellipse cx="${cx0+4}" cy="222" rx="46" ry="7" fill="#0000004d"/>
+${g}
+<path d="M${cx0-34} ${cy0-14} L${cx0} 226 L${cx0+34} ${cy0-14} Q${cx0} ${cy0+4} ${cx0-34} ${cy0-14}Z" fill="url(#kp${u})"/>
+${ro}${dots}
+<path d="M${cx0-38} ${cy0-8} L${cx0} 228 L${cx0-6} ${cy0+6}Z" fill="#c8a777"/><path d="M${cx0+38} ${cy0-8} L${cx0} 228 L${cx0+8} ${cy0+4}Z" fill="#9b784d"/>
+<path d="M${cx0-12} 200 q12 6 24 0 l-2 6 q-10 5 -20 0z" fill="#f3d9e2"/><path d="M${cx0} 202 l-10 -8 l-2 10z M${cx0} 202 l10 -8 l2 10z" fill="#e7b8c8"/>
+<rect width="320" height="240" fill="url(#lt${u})"/><rect width="320" height="240" fill="url(#vg${u})"/>
+<rect x="0" y="214" width="320" height="26" fill="#000000b3"/><circle cx="12" cy="227" r="3.5" fill="#ff7aa6"/><text x="22" y="231" fill="#fff" font-size="10" font-family="Inter,sans-serif">${esc(s.id)} · ${esc(s.a)} · ${esc(s.t)} · GPS ✓</text></svg>`};
+
+// ROUTE
+let drv=0;
+const drawDrivers=()=>{$("#drivers").innerHTML=DR.map((d,i)=>{const n=S.filter(s=>s.dr==i);return `<button class="chip" data-d="${i}" aria-pressed="${i==drv}">${d} · ${n.filter(s=>s.done).length}/${n.length}</button>`}).join("")};
+const drawRoute=()=>{drawDrivers();const st=S.filter(s=>s.dr==drv),dn=st.filter(s=>s.done).length,nx=st.find(s=>!s.done);
+$("#bar").style.width=(dn/st.length*100)+"%";$("#cnt").textContent=dn+" of "+st.length;$("#cntl").textContent="delivered";
+$("#eta").textContent=nx?"Next: "+nx.to+" ("+nx.w+")":"Route complete";
+$("#stops").innerHTML=st.map((s,k)=>{const c=CUST[s.c],first=c.o.length==0;return `<li class="stop ${s.done?"done":s==nx?"next":""}"><span class="num">${s.done?"✓":k+1}</span><div><b>${esc(s.to)}</b>${first?'<span class="tag p">First order</span>':`<span class="tag">Repeat · ${c.o.length} past</span>`}<div>${esc(s.a)}</div><div class="mut sm">${esc(s.id)} · ${esc(s.it)} · ${esc(s.w)}${s.done?" · delivered "+esc(s.t):""}${c.n!=s.to?" · from "+esc(c.n):""}</div></div><div class="act">${s.done?`<div class="thumbs">${s.photo?`<img src="${s.photo}" alt="Door photo">`:photoSVG(s,S.indexOf(s)+1).replace('class="ph"','')}${s.sig?`<img src="${s.sig}" alt="Signature">`:sigSVG(s.signer||s.to,S.indexOf(s)+1).replace('class="sg"','')}</div>`:`<button class="btn ${s==nx?"pink":"line"}" data-sign="${esc(s.id)}">Deliver &amp; sign</button>`}</div></li>`}).join("")};
+$("#drivers").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(b){drv=+b.dataset.d;drawRoute()}});
+
+// SIGN
+const dlg=$("#dlg"),cv=$("#pad"),cx=cv.getContext("2d");let cur=null,drew=false,photoURL=null;
+const sizeCv=()=>{const r=cv.getBoundingClientRect(),dp=window.devicePixelRatio||1;cv.width=r.width*dp;cv.height=r.height*dp;cx.setTransform(dp,0,0,dp,0,0);cx.lineWidth=2.4;cx.lineCap="round";cx.strokeStyle="#1b2a6b";drew=false};
+let down=false;const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener("pointerdown",e=>{down=true;cv.setPointerCapture(e.pointerId);const[x,y]=pt(e);cx.beginPath();cx.moveTo(x,y)});
+cv.addEventListener("pointermove",e=>{if(!down)return;const[x,y]=pt(e);cx.lineTo(x,y);cx.stroke();drew=true});
+cv.addEventListener("pointerup",()=>down=false);
+$("#clr").onclick=()=>sizeCv();$("#cx").onclick=()=>dlg.close();
+$("#ph").addEventListener("change",e=>{const f=e.target.files[0];photoURL=f?URL.createObjectURL(f):null});
+$("#stops").addEventListener("click",e=>{const b=e.target.closest("[data-sign]");if(!b)return;cur=S.find(s=>s.id==b.dataset.sign);photoURL=null;$("#ph").value="";$("#sn").value=cur.to;$("#dt").textContent="Deliver to "+cur.to;$("#dsub").textContent=cur.id+" · "+cur.it+" · "+cur.a;dlg.showModal();sizeCv()});
+$("#sf").addEventListener("submit",e=>{e.preventDefault();if(!drew){$("#dsub").textContent="Ask the customer to sign in the box first.";return}
+cur.done=true;cur.t=new Date().toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}).toLowerCase().replace(" ","");cur.sig=cv.toDataURL();cur.photo=photoURL;cur.signer=$("#sn").value.trim()||cur.to;dlg.close();drawRoute();drawProof()});
+
+// LOOKUP
+const ab={street:"st",court:"ct",drive:"dr",avenue:"ave",road:"rd",lane:"ln",place:"pl",terrace:"ter",way:"way"};
+const na=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(Boolean).map(w=>ab[w]||w);
+const digits=s=>s.replace(/\D/g,"").slice(-10);
+const match=q=>{const qd=digits(q),qa=na(q),out=[];
+for(const c of CUST){const why=[];
+if(qd.length>=7&&digits(c.p).endsWith(qd.slice(-7)))why.push("Phone matches "+c.p);
+for(const a of c.a.concat(S.filter(s=>s.c==c.i).map(s=>s.a))){const t=na(a);if(qa.length>=2&&/\d/.test(qa[0])&&qa[0]==t[0]&&qa[1]==t[1]&&!why.some(w=>w.includes(a)))why.push("Delivered to "+a+" before")}
+const nm=na(c.n);if(qa.length>=2&&!/\d/.test(q)&&qa.every(w=>nm.some(n=>n.startsWith(w))))why.push("Name matches");
+if(why.length)out.push({c,why})}return out};
+let saved=0;const caught=new Set();
+const runLook=()=>{const q=$("#q").value.trim();if(q.length<3){$("#res").innerHTML="";return}
+const m=match(q).filter(x=>x.c.o.length);
+if(!m.length){$("#res").innerHTML=`<div class="verdict new"><h3>Looks like a first-time customer</h3><span>No past orders by that phone, name or address. The first-time discount is fine.</span></div>`;return}
+for(const x of m)if(!caught.has(x.c.i)){caught.add(x.c.i);saved+=11.25}
+$("#savedN").textContent="$"+saved.toFixed(2)+" saved so far";
+$("#res").innerHTML=m.map(({c,why})=>`<div class="verdict ret"><h3>Returning customer: ${esc(c.n)}</h3><span>${c.o.length} past order${c.o.length>1?"s":""} since ${fd(c.o[0].d)}. Not eligible for the first-time discount.</span><ul class="sm">${why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul><ul class="hist">${c.o.slice().reverse().map(o=>`<li><span>${fd(o.d)} · ${esc(o.it)}</span><b>$${o.t}</b></li>`).join("")}</ul></div>`).join("")};
+$("#q").addEventListener("input",runLook);
+document.querySelectorAll("[data-try]").forEach(b=>b.onclick=()=>{$("#q").value=b.dataset.try;runLook()});
+// the "new number, old address" demo needs the address: make that chip search address
+document.querySelector('[data-try="(555) 388-9012"]').onclick=()=>{$("#q").value="310 Birchwood Drive";runLook()};
+
+// BOOK
+const drawBook=()=>{const q=na($("#bq").value);$("#book").innerHTML=CUST.filter(c=>!q.length||q.every(w=>na(c.n+" "+c.p+" "+c.a.join(" ")).some(n=>n.startsWith(w))||c.p.includes($("#bq").value))).map(c=>{const l=c.o[c.o.length-1];return `<tr class="cl" data-c="${c.i}" tabindex="0"><td><b>${esc(c.n)}</b>${c.o.length?"":' <span class="tag p">New</span>'}</td><td>${esc(c.p)}</td><td>${esc(c.a[0])}</td><td>${c.o.length}</td><td>${l?fd(l.d):"Today"}</td><td>$${c.o.reduce((a,o)=>a+o.t,0)}</td></tr>`}).join("")};
+$("#bq").addEventListener("input",drawBook);
+const openC=i=>{const c=CUST[i],td=S.filter(s=>s.c==i);$("#cbody").innerHTML=`<h2>${esc(c.n)}</h2><div class="mut">${esc(c.p)} · ${c.a.map(esc).join(" · ")}</div><ul class="hist">${td.map(s=>`<li><span>Today · ${esc(s.it)} to ${esc(s.to)}</span><b>${s.done?"Delivered":"On route"}</b></li>`).join("")}</ul>${td.filter(s=>s.done).map(s=>{const k=S.indexOf(s)+1;return `<div class="pf" style="margin-top:12px">${s.photo?`<img class="ph" src="${s.photo}" alt="Door photo">`:photoSVG(s,k)}<div class="bd">${s.sig?`<img class="sg" src="${s.sig}" alt="Signature">`:sigSVG(s.signer,k)}<div class="sm mut">Signed by ${esc(s.signer)} · ${esc(s.t)} · ${esc(DR[s.dr])}</div></div></div>`}).join("")}<ul class="hist">${c.o.slice().reverse().map(o=>`<li><span>${fd(o.d)} · ${esc(o.it)}</span><b>$${o.t}</b></li>`).join("")}</ul><div><button class="btn line" onclick="this.closest('dialog').close()">Close</button></div>`;$("#cdlg").showModal()};
+$("#book").addEventListener("click",e=>{const r=e.target.closest("[data-c]");if(r)openC(+r.dataset.c)});
+$("#book").addEventListener("keydown",e=>{const r=e.target.closest("[data-c]");if(r&&e.key=="Enter")openC(+r.dataset.c)});
+
+// PROOF
+const drawProof=()=>{$("#proofs").innerHTML=S.filter(s=>s.done).map(s=>{const k=S.indexOf(s)+1;return `<div class="pf">${s.photo?`<img class="ph" src="${s.photo}" alt="Door photo">`:photoSVG(s,k)}<div class="bd"><b>${esc(s.to)}</b><div class="mut sm">${esc(s.id)} · ${esc(s.a)}<br>${esc(DR[s.dr])} · delivered ${esc(s.t)}</div>${s.sig?`<img class="sg" src="${s.sig}" alt="Signature">`:sigSVG(s.signer,k)}<div class="sm mut">Signed: ${esc(s.signer)}</div></div></div>`}).join("")};
+
+// TABS
+const tabs=["route","look","book","proof"];
+const show=t=>{tabs.forEach(x=>{$("#t-"+x).setAttribute("aria-selected",x==t);$("#v-"+x).hidden=x!=t})};
+tabs.forEach(t=>$("#t-"+t).onclick=()=>show(t));
+
+drawRoute();drawBook();drawProof();
+}
+</script>
+
+</body></html>
