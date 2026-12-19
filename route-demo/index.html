@@ -6,36 +6,39 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#1f4a33">
+<meta name="theme-color" content="#0f1b2d">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Mrs+Saint+Delafield&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<link href="https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbf7f8,#121a15);--card:light-dark(#fff,#1a241d);--ink:light-dark(#18241c,#eef2ee);--mut:light-dark(#5d6b61,#a7b3aa);--rule:light-dark(#e7dfe2,#2c3a30);--g:light-dark(#1f4a33,#7fc79a);--gd:#1f4a33;--p:light-dark(#d6336c,#ff7aa6);--pb:light-dark(#fde8ef,#3a1e29);--gb:light-dark(#e4f2e9,#1d3326)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.demo-app{--bg:#f3f5f1;--card:#fbfcfa;--ink:#0f1b2d;--mut:#55657a;--rule:#d1d9cc;--g:#0f1b2d;--gd:#0f1b2d;--p:#0c8f68;--pb:#e1f5ee;--gb:#e7ece4;color:var(--ink);font-family:var(--sans)}
+.demo-app *{box-sizing:border-box;min-width:0}
 .pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1100px;margin:0 auto}
-header{background:var(--gd);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:0}
-h1,h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
-h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px;margin-bottom:6px}
-header p{margin:6px 0 18px;color:#cfe3d6}
-.demo{display:inline-block;background:#ff7aa6;color:#2a0d18;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;margin-bottom:10px}
-nav{display:flex;gap:4px;overflow-x:auto}
-nav button{flex:none;background:none;border:0;color:#cfe3d6;font:600 15px Inter,sans-serif;padding:14px 16px;min-height:48px;border-radius:12px 12px 0 0;cursor:pointer}
-nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
-main{padding-block:24px 56px}
+.wrap2{max-width:1100px;margin:0 auto}
+.intro{padding-block:36px 20px}.intro .eyebrow{font-family:var(--mono);font-size:13px;color:#0c8f68}
+.intro h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:8px 0 10px;font-weight:800;letter-spacing:-.02em}
+.intro p{color:var(--mut);max-width:62ch;margin:0}
+.appwin{background:var(--card);border:1px solid var(--rule);border-radius:18px;overflow:hidden;box-shadow:0 20px 50px -30px rgba(15,27,45,.45);margin-bottom:56px}
+.apphead{background:var(--gd);color:#fff;padding:22px 24px 0;border-bottom:4px solid #12b886}
+.apphead h2{font-size:24px;font-weight:700;margin:0;color:#fff;letter-spacing:-.01em}
+.apphead p{margin:4px 0 14px;color:#c8d2d9;font-size:15px}
+.demo{display:inline-block;background:#12b886;color:#04291d;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;margin-bottom:10px}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs button{flex:none;background:none;border:0;color:#c8d2d9;font:600 15px var(--sans);padding:12px 16px;min-height:46px;border-radius:10px 10px 0 0;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.appbody{background:var(--bg);padding:24px clamp(14px,3vw,28px) 32px}
+.demo-app h2.t{font-size:24px;font-weight:700;margin:0 0 6px;letter-spacing:-.01em}
 .mut{color:var(--mut)}.sm{font-size:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.chip{border:1.5px solid var(--rule);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;min-height:44px;font:500 15px Inter,sans-serif;cursor:pointer}
+.chip{border:1.5px solid var(--rule);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;min-height:44px;font:500 15px var(--sans);cursor:pointer}
 .chip[aria-pressed=true]{background:var(--g);border-color:var(--g);color:var(--bg)}
-.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;font:600 15px Inter,sans-serif;cursor:pointer;background:var(--g);color:var(--bg)}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;font:600 15px var(--sans);cursor:pointer;background:var(--g);color:var(--bg)}
 .btn.line{background:none;border:1.5px solid var(--rule);color:var(--ink)}
 .btn.pink{background:var(--p);color:#fff}
 button:focus-visible,input:focus-visible{outline:3px solid var(--p);outline-offset:2px}
 .prog{height:12px;background:var(--rule);border-radius:99px;overflow:hidden;margin:14px 0 6px}.prog i{display:block;height:100%;background:var(--p);border-radius:99px;transition:width .4s}
-.big{font-family:"DM Serif Display",serif;font-size:44px;line-height:1}
+.big{font-size:40px;font-weight:800;line-height:1;letter-spacing:-.02em}
 .stops{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px}
 .stop{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:16px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:start}
 .num{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--gb);color:var(--g)}
@@ -48,7 +51,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--p);outline-offs
 .thumbs{display:flex;gap:8px}.thumbs img,.thumbs svg{width:64px;height:64px;border-radius:8px;border:1px solid var(--rule);object-fit:cover;background:#fff}
 @media(max-width:600px){.stop{grid-template-columns:36px minmax(0,1fr)}.num{width:36px;height:36px}.stop .act{grid-column:1/-1}}
 .look{background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:20px;display:grid;gap:12px}
-.look input,.sig input{font:16px Inter,sans-serif;padding:12px 14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;min-height:48px}
+.look input,.sig input{font:16px var(--sans);padding:12px 14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;min-height:48px}
 .verdict{border-radius:14px;padding:16px 18px}
 .verdict.ret{background:var(--pb)}.verdict.ret h3{color:var(--p)}
 .verdict.new{background:var(--gb)}.verdict.new h3{color:var(--g)}
@@ -66,8 +69,8 @@ tr.cl{cursor:pointer}tr.cl:hover{background:var(--gb)}
 .pf .ph{aspect-ratio:4/3;display:block;width:100%;object-fit:cover;background:#ddd}
 .pf .bd{padding:12px 14px}
 .pf .sg{background:#fff;border-radius:8px;border:1px solid var(--rule);height:70px;width:100%;display:block;margin-top:8px;object-fit:contain}
-dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink)}
-dialog::backdrop{background:rgba(10,25,15,.6)}
+dialog{font-family:var(--sans);--card:#fbfcfa;--ink:#0f1b2d;--mut:#55657a;--rule:#d1d9cc;--g:#0f1b2d;--p:#0c8f68;--bg:#f3f5f1;--gb:#e7ece4;border:0;border-radius:18px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(15,27,45,.6)}
 .sig{padding:20px;display:grid;gap:12px}
 canvas{width:100%;height:200px;background:#fff;border:1.5px solid var(--rule);border-radius:12px;touch-action:none;cursor:crosshair}
 .hist{list-style:none;padding:0;margin:8px 0 0}.hist li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}
@@ -77,20 +80,35 @@ canvas{width:100%;height:200px;background:#fff;border:1.5px solid var(--rule);bo
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 
 </head><body>
-<header class="pad"><div class="wrap">
-  <span class="demo">Demo · all data is made up</span>
-  <h1>Larkspur Lane Flowers</h1>
-  <p id="today">Deliveries, customers and proof, off paper</p>
-  <nav role="tablist">
-    <button role="tab" id="t-route" aria-selected="true">Today's route</button>
-    <button role="tab" id="t-look" aria-selected="false">First-time check</button>
-    <button role="tab" id="t-book" aria-selected="false">Customer book</button>
-    <button role="tab" id="t-proof" aria-selected="false">Proof of delivery</button>
-  </nav>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><div class="wrap">
+  <a href="/" class="brand" aria-label="Three Five Six Technologies home"><svg xmlns="http://www.w3.org/2000/svg" class="wordmark" role="img" aria-label="Three Five Six Technologies" viewBox="-1.0 20.6 602.6 82.4"><path d="M35.05859375 45.41015625H25.244140625V32.421875H8.203125V45.41015625H0.9765625V58.056640625H8.203125V84.814453125C8.203125 95.21484375 14.306640625 100.78125 25.87890625 100.78125C29.1015625 100.78125 32.71484375 100.439453125 36.5234375 99.365234375L34.326171875 86.962890625C33.3984375 87.20703125 30.76171875 87.548828125 29.58984375 87.548828125C26.513671875 87.548828125 25.244140625 86.181640625 25.244140625 83.30078125V58.056640625H35.05859375ZM58.83984375 68.84765625C58.83984375 62.5 62.599609375 58.740234375 68.166015625 58.740234375C73.732421875 58.740234375 77.052734375 62.40234375 77.052734375 68.5546875V100.0H94.09375V65.234375C94.09375 52.880859375 86.623046875 44.7265625 75.197265625 44.7265625C66.701171875 44.7265625 61.427734375 49.21875 58.498046875 56.25V27.24609375H41.798828125V100.0H58.83984375ZM103.32421875 100.0H120.365234375V70.21484375C120.365234375 63.671875 125.00390625 59.27734375 131.302734375 59.27734375C133.353515625 59.27734375 136.4296875 59.619140625 138.041015625 60.15625V45.3125C136.625 44.970703125 134.818359375 44.7265625 133.20703125 44.7265625C127.201171875 44.7265625 122.416015625 48.193359375 120.462890625 55.37109375H119.876953125V45.41015625H103.32421875ZM168.755859375 101.025390625C181.98828125 101.025390625 190.923828125 95.01953125 193.658203125 85.546875L178.47265625 83.056640625C177.10546875 86.71875 173.638671875 88.671875 169.048828125 88.671875C162.603515625 88.671875 158.2578125 84.765625 157.96484375 76.85546875H194.439453125V72.55859375C194.439453125 54.541015625 183.453125 44.7265625 168.12109375 44.7265625C151.71484375 44.7265625 141.216796875 56.0546875 141.216796875 72.900390625C141.216796875 90.380859375 151.6171875 101.025390625 168.755859375 101.025390625ZM158.0625 66.943359375C158.697265625 60.9375 162.26171875 57.080078125 168.267578125 57.080078125C174.224609375 57.080078125 177.59375 60.7421875 178.27734375 66.943359375ZM226.814453125 101.025390625C240.046875 101.025390625 248.982421875 95.01953125 251.716796875 85.546875L236.53125 83.056640625C235.1640625 86.71875 231.697265625 88.671875 227.107421875 88.671875C220.662109375 88.671875 216.31640625 84.765625 216.0234375 76.85546875H252.498046875V72.55859375C252.498046875 54.541015625 241.51171875 44.7265625 226.1796875 44.7265625C209.7734375 44.7265625 199.275390625 56.0546875 199.275390625 72.900390625C199.275390625 90.380859375 209.67578125 101.025390625 226.814453125 101.025390625ZM216.12109375 66.943359375C216.755859375 60.9375 220.3203125 57.080078125 226.326171875 57.080078125C232.283203125 57.080078125 235.65234375 60.7421875 236.3359375 66.943359375ZM291.85546875 45.41015625H280.91796875V42.333984375C280.91796875 39.111328125 282.28515625 37.158203125 286.337890625 37.158203125C288.046875 37.158203125 290.0 37.5 291.26953125 37.841796875L294.00390625 25.390625C292.001953125 24.8046875 287.36328125 23.828125 282.529296875 23.828125C271.591796875 23.828125 263.974609375 29.98046875 263.974609375 42.48046875V45.41015625H254.794921875V58.056640625H263.974609375V100.0H280.91796875V58.056640625H291.85546875ZM298.400390625 100.0H315.44140625V45.41015625H298.400390625ZM306.896484375 39.013671875C311.779296875 39.013671875 315.734375 35.3515625 315.734375 30.810546875C315.734375 26.26953125 311.779296875 22.607421875 306.896484375 22.607421875C302.0625 22.607421875 298.107421875 26.26953125 298.107421875 30.810546875C298.107421875 35.3515625 302.0625 39.013671875 306.896484375 39.013671875ZM339.955078125 100.0H359.681640625L379.5546875 45.41015625H361.78125L353.7734375 72.119140625C352.30859375 77.05078125 351.185546875 81.982421875 350.111328125 87.255859375C348.98828125 81.982421875 347.81640625 77.001953125 346.302734375 72.119140625L338.1484375 45.41015625H320.1796875ZM409.68359375 101.025390625C422.916015625 101.025390625 431.8515625 95.01953125 434.5859375 85.546875L419.400390625 83.056640625C418.033203125 86.71875 414.56640625 88.671875 409.9765625 88.671875C403.53125 88.671875 399.185546875 84.765625 398.892578125 76.85546875H435.3671875V72.55859375C435.3671875 54.541015625 424.380859375 44.7265625 409.048828125 44.7265625C392.642578125 44.7265625 382.14453125 56.0546875 382.14453125 72.900390625C382.14453125 90.380859375 392.544921875 101.025390625 409.68359375 101.025390625ZM398.990234375 66.943359375C399.625 60.9375 403.189453125 57.080078125 409.1953125 57.080078125C415.15234375 57.080078125 418.521484375 60.7421875 419.205078125 66.943359375ZM465.30078125 101.025390625C480.193359375 101.025390625 490.88671875 93.798828125 490.88671875 82.568359375C490.88671875 74.658203125 485.662109375 69.873046875 474.822265625 67.822265625L464.373046875 65.869140625C459.685546875 64.94140625 458.220703125 63.232421875 458.220703125 61.03515625C458.220703125 58.251953125 461.443359375 56.4453125 465.544921875 56.4453125C470.134765625 56.4453125 473.259765625 58.59375 474.28515625 62.255859375L489.32421875 59.86328125C487.419921875 50.48828125 478.923828125 44.7265625 465.251953125 44.7265625C450.603515625 44.7265625 441.228515625 51.171875 441.228515625 62.060546875C441.228515625 70.41015625 446.599609375 75.732421875 457.390625 77.783203125L466.912109375 79.638671875C471.453125 80.56640625 473.6015625 81.982421875 473.6015625 84.521484375C473.6015625 87.3046875 470.720703125 89.0625 465.935546875 89.0625C460.125 89.0625 457.048828125 86.62109375 455.681640625 81.884765625L439.861328125 84.375C441.765625 94.82421875 451.3359375 101.025390625 465.30078125 101.025390625ZM497.626953125 100.0H514.66796875V45.41015625H497.626953125ZM506.123046875 39.013671875C511.005859375 39.013671875 514.9609375 35.3515625 514.9609375 30.810546875C514.9609375 26.26953125 511.005859375 22.607421875 506.123046875 22.607421875C501.2890625 22.607421875 497.333984375 26.26953125 497.333984375 30.810546875C497.333984375 35.3515625 501.2890625 39.013671875 506.123046875 39.013671875ZM519.943359375 100.0H537.66796875L542.84375 90.52734375C544.69921875 87.060546875 546.26171875 83.49609375 547.775390625 79.98046875C549.38671875 83.49609375 551.046875 87.060546875 552.90234375 90.52734375L558.17578125 100.0H576.14453125L559.0546875 72.0703125L575.412109375 45.41015625H557.638671875L553.244140625 53.22265625C551.33984375 56.640625 549.728515625 60.25390625 548.166015625 63.76953125C546.603515625 60.25390625 545.041015625 56.689453125 543.234375 53.22265625L539.03515625 45.41015625H520.96875L536.88671875 71.97265625Z" fill="#0f1b2d"/><rect x="583.2" y="83.7" width="16.4" height="16.4" rx="3.3" fill="#12b886"/></svg></a>
+  <button class="menu-btn" aria-expanded="false" aria-controls="navlinks">Menu</button>
+  <ul class="navlinks" id="navlinks">
+    <li><a href="/#apps">Apps</a></li><li><a href="/ai/">AI for BC</a></li><li><a href="/#services">Services</a></li><li><a href="/website-care/">Website Care</a></li><li><a href="/help/">Help</a></li><li><a class="login" href="https://portal.threefivesixtech.com">Client login</a></li><li><a class="cta" href="/#contact" data-contact="project">Contact us</a></li>
+  </ul>
 </div></header>
+<div class="demo-app">
+<section class="intro pad"><div class="wrap2">
+  <div class="eyebrow">// delivery app · live demo</div>
+  <h1>Deliveries, customers and proof, off paper</h1>
+  <p>A working demo of our delivery app for local shops, set up for a made-up flower shop. Tap around: catch a repeat customer, sign for a delivery, see the photo it leaves behind.</p>
+</div></section>
+<div class="pad"><div class="wrap2"><div class="appwin">
+<div class="apphead">
+  <span class="demo">Demo · all data is made up</span>
+  <h2>Larkspur Lane Flowers</h2>
+  <p id="today">Deliveries, customers and proof</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-proof" aria-selected="true">Proof of delivery</button>
+    <button role="tab" id="t-look" aria-selected="false">First-time check</button>
+    <button role="tab" id="t-route" aria-selected="false">Today's route</button>
+    <button role="tab" id="t-book" aria-selected="false">Customer book</button>
+  </div>
+</div>
 
-<main class="pad"><div class="wrap">
-  <section id="v-route">
+<div class="appbody">
+  <section id="v-route" hidden>
     <div class="row" id="drivers"></div>
     <div class="prog"><i id="bar"></i></div>
     <div class="row" style="justify-content:space-between"><span><span class="big" id="cnt"></span> <span class="mut" id="cntl"></span></span><span class="mut sm" id="eta"></span></div>
@@ -100,7 +118,7 @@ canvas{width:100%;height:200px;background:#fff;border:1.5px solid var(--rule);bo
   <section id="v-look" hidden>
     <div class="grid2">
       <div class="look">
-        <h2>Is this caller really new?</h2>
+        <h2 class="t">Is this caller really new?</h2>
         <p class="mut" style="margin:0">Type a name, phone number or delivery address while they're on the line.</p>
         <input id="q" placeholder="e.g. 555-210-4471 or 1420 Larkspur" autocomplete="off">
         <div class="row sm"><span class="mut">Try:</span>
@@ -111,7 +129,7 @@ canvas{width:100%;height:200px;background:#fff;border:1.5px solid var(--rule);bo
         <div id="res"></div>
       </div>
       <div>
-        <h2>Why it matters</h2>
+        <h2 class="t">Why it matters</h2>
         <p class="mut">On paper, the only check is the owner's memory. Here every past order is searchable by phone, name and every address it went to, so a repeat buyer calling from a new number still turns up.</p>
         <div class="verdict new" style="margin-top:14px"><h3 id="savedN">$0 saved so far</h3><span class="sm">First-time discounts caught in this demo session (15% off a typical $75 order).</span></div>
       </div>
@@ -119,19 +137,22 @@ canvas{width:100%;height:200px;background:#fff;border:1.5px solid var(--rule);bo
   </section>
 
   <section id="v-book" hidden>
-    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>Customer book</h2><input id="bq" placeholder="Search customers" style="font:16px Inter;padding:10px 14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px;width:min(320px,100%)"></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 class="t">Customer book</h2><input id="bq" placeholder="Search customers" style="font:16px var(--sans);padding:10px 14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px;width:min(320px,100%)"></div>
     <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Phone</th><th>Main address</th><th>Orders</th><th>Last order</th><th>Spent</th></tr></thead><tbody id="book"></tbody></table></div>
   </section>
 
-  <section id="v-proof" hidden>
-    <h2>Proof of delivery</h2>
-    <p class="mut" style="margin:0">Every delivered stop, with its stamped door photo and the signature. Mark a stop delivered on the route to see it land here.</p>
+  <section id="v-proof">
+    <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h2 class="t">Proof of delivery</h2>
+    <p class="mut" style="margin:0">Every delivery with its stamped door photo and signature. Mark a stop delivered on today's route and it lands here.</p></div>
+    <input id="pq" type="search" placeholder="Search name, address, order #, driver" autocomplete="off" style="font:16px var(--sans);padding:10px 14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px;width:min(340px,100%)"></div>
+    <p class="mut sm" id="pcount" style="margin:12px 0 0"></p>
     <div class="proofs" id="proofs"></div>
   </section>
-</div></main>
+</div></div></div></div>
+</div>
 
 <dialog id="dlg"><form class="sig" id="sf">
-  <h2 id="dt">Sign for delivery</h2>
+  <h2 class="t" id="dt">Sign for delivery</h2>
   <p class="mut sm" id="dsub" style="margin:0"></p>
   <label class="sm"><b>Door photo</b> (optional) <input type="file" id="ph" accept="image/*" capture="environment"></label>
   <canvas id="pad" aria-label="Signature pad, sign with your finger"></canvas>
@@ -141,7 +162,35 @@ canvas{width:100%;height:200px;background:#fff;border:1.5px solid var(--rule);bo
 
 <dialog id="cdlg"><div class="sig" id="cbody"></div></dialog>
 
-<footer class="pad" style="padding-block:24px 40px;text-align:center;font-size:14px;color:var(--mut)">A demo by <a href="/" style="color:inherit">Three Five Six Technologies</a>. All shops, customers, names and addresses are made up.</footer>
+<footer class="foot"><div class="wrap">
+  <div class="foot-grid">
+    <div class="foot-brand"><a href="/" class="brand" aria-label="Three Five Six Technologies home"><svg xmlns="http://www.w3.org/2000/svg" class="wordmark" aria-hidden="true" viewBox="-1.0 20.6 602.6 82.4"><path d="M35.05859375 45.41015625H25.244140625V32.421875H8.203125V45.41015625H0.9765625V58.056640625H8.203125V84.814453125C8.203125 95.21484375 14.306640625 100.78125 25.87890625 100.78125C29.1015625 100.78125 32.71484375 100.439453125 36.5234375 99.365234375L34.326171875 86.962890625C33.3984375 87.20703125 30.76171875 87.548828125 29.58984375 87.548828125C26.513671875 87.548828125 25.244140625 86.181640625 25.244140625 83.30078125V58.056640625H35.05859375ZM58.83984375 68.84765625C58.83984375 62.5 62.599609375 58.740234375 68.166015625 58.740234375C73.732421875 58.740234375 77.052734375 62.40234375 77.052734375 68.5546875V100.0H94.09375V65.234375C94.09375 52.880859375 86.623046875 44.7265625 75.197265625 44.7265625C66.701171875 44.7265625 61.427734375 49.21875 58.498046875 56.25V27.24609375H41.798828125V100.0H58.83984375ZM103.32421875 100.0H120.365234375V70.21484375C120.365234375 63.671875 125.00390625 59.27734375 131.302734375 59.27734375C133.353515625 59.27734375 136.4296875 59.619140625 138.041015625 60.15625V45.3125C136.625 44.970703125 134.818359375 44.7265625 133.20703125 44.7265625C127.201171875 44.7265625 122.416015625 48.193359375 120.462890625 55.37109375H119.876953125V45.41015625H103.32421875ZM168.755859375 101.025390625C181.98828125 101.025390625 190.923828125 95.01953125 193.658203125 85.546875L178.47265625 83.056640625C177.10546875 86.71875 173.638671875 88.671875 169.048828125 88.671875C162.603515625 88.671875 158.2578125 84.765625 157.96484375 76.85546875H194.439453125V72.55859375C194.439453125 54.541015625 183.453125 44.7265625 168.12109375 44.7265625C151.71484375 44.7265625 141.216796875 56.0546875 141.216796875 72.900390625C141.216796875 90.380859375 151.6171875 101.025390625 168.755859375 101.025390625ZM158.0625 66.943359375C158.697265625 60.9375 162.26171875 57.080078125 168.267578125 57.080078125C174.224609375 57.080078125 177.59375 60.7421875 178.27734375 66.943359375ZM226.814453125 101.025390625C240.046875 101.025390625 248.982421875 95.01953125 251.716796875 85.546875L236.53125 83.056640625C235.1640625 86.71875 231.697265625 88.671875 227.107421875 88.671875C220.662109375 88.671875 216.31640625 84.765625 216.0234375 76.85546875H252.498046875V72.55859375C252.498046875 54.541015625 241.51171875 44.7265625 226.1796875 44.7265625C209.7734375 44.7265625 199.275390625 56.0546875 199.275390625 72.900390625C199.275390625 90.380859375 209.67578125 101.025390625 226.814453125 101.025390625ZM216.12109375 66.943359375C216.755859375 60.9375 220.3203125 57.080078125 226.326171875 57.080078125C232.283203125 57.080078125 235.65234375 60.7421875 236.3359375 66.943359375ZM291.85546875 45.41015625H280.91796875V42.333984375C280.91796875 39.111328125 282.28515625 37.158203125 286.337890625 37.158203125C288.046875 37.158203125 290.0 37.5 291.26953125 37.841796875L294.00390625 25.390625C292.001953125 24.8046875 287.36328125 23.828125 282.529296875 23.828125C271.591796875 23.828125 263.974609375 29.98046875 263.974609375 42.48046875V45.41015625H254.794921875V58.056640625H263.974609375V100.0H280.91796875V58.056640625H291.85546875ZM298.400390625 100.0H315.44140625V45.41015625H298.400390625ZM306.896484375 39.013671875C311.779296875 39.013671875 315.734375 35.3515625 315.734375 30.810546875C315.734375 26.26953125 311.779296875 22.607421875 306.896484375 22.607421875C302.0625 22.607421875 298.107421875 26.26953125 298.107421875 30.810546875C298.107421875 35.3515625 302.0625 39.013671875 306.896484375 39.013671875ZM339.955078125 100.0H359.681640625L379.5546875 45.41015625H361.78125L353.7734375 72.119140625C352.30859375 77.05078125 351.185546875 81.982421875 350.111328125 87.255859375C348.98828125 81.982421875 347.81640625 77.001953125 346.302734375 72.119140625L338.1484375 45.41015625H320.1796875ZM409.68359375 101.025390625C422.916015625 101.025390625 431.8515625 95.01953125 434.5859375 85.546875L419.400390625 83.056640625C418.033203125 86.71875 414.56640625 88.671875 409.9765625 88.671875C403.53125 88.671875 399.185546875 84.765625 398.892578125 76.85546875H435.3671875V72.55859375C435.3671875 54.541015625 424.380859375 44.7265625 409.048828125 44.7265625C392.642578125 44.7265625 382.14453125 56.0546875 382.14453125 72.900390625C382.14453125 90.380859375 392.544921875 101.025390625 409.68359375 101.025390625ZM398.990234375 66.943359375C399.625 60.9375 403.189453125 57.080078125 409.1953125 57.080078125C415.15234375 57.080078125 418.521484375 60.7421875 419.205078125 66.943359375ZM465.30078125 101.025390625C480.193359375 101.025390625 490.88671875 93.798828125 490.88671875 82.568359375C490.88671875 74.658203125 485.662109375 69.873046875 474.822265625 67.822265625L464.373046875 65.869140625C459.685546875 64.94140625 458.220703125 63.232421875 458.220703125 61.03515625C458.220703125 58.251953125 461.443359375 56.4453125 465.544921875 56.4453125C470.134765625 56.4453125 473.259765625 58.59375 474.28515625 62.255859375L489.32421875 59.86328125C487.419921875 50.48828125 478.923828125 44.7265625 465.251953125 44.7265625C450.603515625 44.7265625 441.228515625 51.171875 441.228515625 62.060546875C441.228515625 70.41015625 446.599609375 75.732421875 457.390625 77.783203125L466.912109375 79.638671875C471.453125 80.56640625 473.6015625 81.982421875 473.6015625 84.521484375C473.6015625 87.3046875 470.720703125 89.0625 465.935546875 89.0625C460.125 89.0625 457.048828125 86.62109375 455.681640625 81.884765625L439.861328125 84.375C441.765625 94.82421875 451.3359375 101.025390625 465.30078125 101.025390625ZM497.626953125 100.0H514.66796875V45.41015625H497.626953125ZM506.123046875 39.013671875C511.005859375 39.013671875 514.9609375 35.3515625 514.9609375 30.810546875C514.9609375 26.26953125 511.005859375 22.607421875 506.123046875 22.607421875C501.2890625 22.607421875 497.333984375 26.26953125 497.333984375 30.810546875C497.333984375 35.3515625 501.2890625 39.013671875 506.123046875 39.013671875ZM519.943359375 100.0H537.66796875L542.84375 90.52734375C544.69921875 87.060546875 546.26171875 83.49609375 547.775390625 79.98046875C549.38671875 83.49609375 551.046875 87.060546875 552.90234375 90.52734375L558.17578125 100.0H576.14453125L559.0546875 72.0703125L575.412109375 45.41015625H557.638671875L553.244140625 53.22265625C551.33984375 56.640625 549.728515625 60.25390625 548.166015625 63.76953125C546.603515625 60.25390625 545.041015625 56.689453125 543.234375 53.22265625L539.03515625 45.41015625H520.96875L536.88671875 71.97265625Z" fill="#0f1b2d"/><rect x="583.2" y="83.7" width="16.4" height="16.4" rx="3.3" fill="#12b886"/></svg></a>
+      <p>Apps and consulting for Microsoft Dynamics 365 Business Central, and Website Care for small businesses.</p></div>
+    <div><h4>Apps</h4><ul>
+      <li><a href="/ai-guardrails/">AI Guardrails</a></li>
+      <li><a href="/edi/">TFS EDI</a></li>
+      <li><a href="/telemetry-monitor/">Telemetry Monitor</a></li>
+      <li><a href="/ai-guardrails/planner">Permissions Planner</a></li>
+    </ul></div>
+    <div><h4>Work with us</h4><ul>
+      <li><a href="/ai/">AI for Business Central</a></li>
+      <li><a href="/#services">Consulting</a></li>
+      <li><a href="/website-care/">Website Care</a></li>
+      <li><a href="/#contact" data-contact="project">Send us a message</a></li>
+      <li><a href="mailto:sales@threefivesixtech.com">sales@threefivesixtech.com</a></li>
+    </ul></div>
+    <div><h4>Help</h4><ul>
+      <li><a href="https://portal.threefivesixtech.com">Client login</a></li>
+      <li><a href="/portal">About the client portal</a></li>
+      <li><a href="/support">Support</a></li>
+      <li><a href="/help/">Docs and guides</a></li>
+      <li><a href="/telemetry-monitor/setup">Telemetry setup</a></li>
+      <li><a href="/help/ai-guardrails/permissions-101">Permissions 101</a></li>
+      <li><a href="mailto:support@threefivesixtech.com">support@threefivesixtech.com</a></li>
+    </ul></div>
+  </div>
+  <div class="foot-legal"><span>&copy; <span id="yr">2026</span> Three Five Six Technologies LLC &middot; PO Box 343, Draper, UT 84020</span><span>Microsoft, Dynamics 365, and Business Central are trademarks of the Microsoft group of companies.</span></div>
+</div></footer>
 <script>
 {
 const C=[
@@ -160,7 +209,14 @@ const C=[
 ["Sam Patel","(555) 302-6649",["14 Hummingbird Ln"],[]],
 ["Ruth Alvarez","(555) 455-9013",["980 Sunset Terrace"],[["2026-07-11","Birthday roses",70]]],
 ["Chris Dunn","(555) 588-2271",["4402 Oak Glen Rd"],[]],
-["Mia Thornton","(555) 609-3388",["27 Foxtail Ct"],[["2026-04-02","Easter lilies",60]]]
+["Mia Thornton","(555) 609-3388",["27 Foxtail Ct"],[["2026-04-02","Easter lilies",60]]],
+["Derek Owens","(555) 281-4406",["1502 Granite Peak Dr"],[["2026-12-11","Holiday centerpiece",82],["2026-10-14","Birthday sunflowers",50]]],
+["Alicia Gomez","(555) 347-9921",["88 Primrose Ct"],[["2026-12-15","Get-well tulips",54],["2026-08-19","Anniversary roses",96]]],
+["Walter Briggs","(555) 512-0063",["3310 Eagle Crest Rd"],[["2026-12-16","Sympathy wreath",145]]],
+["Jenna Lowe","(555) 698-2257",["904 Bluebell Ln"],[["2026-12-17","Thank-you posy",38],["2026-06-02","Graduation bouquet",62],["2025-12-18","Poinsettia",36]]],
+["Kevin Tran","(555) 734-8810",["61 Silver Maple Way"],[["2026-12-17","Dozen red roses",92]]],
+["Rosa Delgado","(555) 166-4492",["2207 Wildflower Rd"],[["2026-12-12","Amaryllis pot",48],["2026-11-25","Thanksgiving centerpiece",80],["2026-05-08","Mother's Day roses",75]]],
+["Paul Whitaker","(555) 823-3015",["470 Stonebridge Ct"],[["2026-12-14","Winter white lilies",78]]]
 ];
 const CUST=C.map((c,i)=>({i,n:c[0],p:c[1],a:c[2],o:c[3].map(x=>({d:x[0],it:x[1],t:x[2]}))}));
 const DR=["Marco","Jess","Tyler"];
@@ -281,15 +337,24 @@ document.querySelector('[data-try="(555) 388-9012"]').onclick=()=>{$("#q").value
 // BOOK
 const drawBook=()=>{const q=na($("#bq").value);$("#book").innerHTML=CUST.filter(c=>!q.length||q.every(w=>na(c.n+" "+c.p+" "+c.a.join(" ")).some(n=>n.startsWith(w))||c.p.includes($("#bq").value))).map(c=>{const l=c.o[c.o.length-1];return `<tr class="cl" data-c="${c.i}" tabindex="0"><td><b>${esc(c.n)}</b>${c.o.length?"":' <span class="tag p">New</span>'}</td><td>${esc(c.p)}</td><td>${esc(c.a[0])}</td><td>${c.o.length}</td><td>${l?fd(l.d):"Today"}</td><td>$${c.o.reduce((a,o)=>a+o.t,0)}</td></tr>`}).join("")};
 $("#bq").addEventListener("input",drawBook);
-const openC=i=>{const c=CUST[i],td=S.filter(s=>s.c==i);$("#cbody").innerHTML=`<h2>${esc(c.n)}</h2><div class="mut">${esc(c.p)} · ${c.a.map(esc).join(" · ")}</div><ul class="hist">${td.map(s=>`<li><span>Today · ${esc(s.it)} to ${esc(s.to)}</span><b>${s.done?"Delivered":"On route"}</b></li>`).join("")}</ul>${td.filter(s=>s.done).map(s=>{const k=S.indexOf(s)+1;return `<div class="pf" style="margin-top:12px">${s.photo?`<img class="ph" src="${s.photo}" alt="Door photo">`:photoSVG(s,k)}<div class="bd">${s.sig?`<img class="sg" src="${s.sig}" alt="Signature">`:sigSVG(s.signer,k)}<div class="sm mut">Signed by ${esc(s.signer)} · ${esc(s.t)} · ${esc(DR[s.dr])}</div></div></div>`}).join("")}<ul class="hist">${c.o.slice().reverse().map(o=>`<li><span>${fd(o.d)} · ${esc(o.it)}</span><b>$${o.t}</b></li>`).join("")}</ul><div><button class="btn line" onclick="this.closest('dialog').close()">Close</button></div>`;$("#cdlg").showModal()};
+const openC=i=>{const c=CUST[i],td=S.filter(s=>s.c==i);$("#cbody").innerHTML=`<h2 class="t">${esc(c.n)}</h2><div class="mut">${esc(c.p)} · ${c.a.map(esc).join(" · ")}</div><ul class="hist">${td.map(s=>`<li><span>Today · ${esc(s.it)} to ${esc(s.to)}</span><b>${s.done?"Delivered":"On route"}</b></li>`).join("")}</ul>${td.filter(s=>s.done).map(s=>{const k=S.indexOf(s)+1;return `<div class="pf" style="margin-top:12px">${s.photo?`<img class="ph" src="${s.photo}" alt="Door photo">`:photoSVG(s,k)}<div class="bd">${s.sig?`<img class="sg" src="${s.sig}" alt="Signature">`:sigSVG(s.signer,k)}<div class="sm mut">Signed by ${esc(s.signer)} · ${esc(s.t)} · ${esc(DR[s.dr])}</div></div></div>`}).join("")}<ul class="hist">${c.o.slice().reverse().map(o=>`<li><span>${fd(o.d)} · ${esc(o.it)}</span><b>$${o.t}</b></li>`).join("")}</ul><div><button class="btn line" onclick="this.closest('dialog').close()">Close</button></div>`;$("#cdlg").showModal()};
 $("#book").addEventListener("click",e=>{const r=e.target.closest("[data-c]");if(r)openC(+r.dataset.c)});
 $("#book").addEventListener("keydown",e=>{const r=e.target.closest("[data-c]");if(r&&e.key=="Enter")openC(+r.dataset.c)});
 
-// PROOF
-const drawProof=()=>{$("#proofs").innerHTML=S.filter(s=>s.done).map(s=>{const k=S.indexOf(s)+1;return `<div class="pf">${s.photo?`<img class="ph" src="${s.photo}" alt="Door photo">`:photoSVG(s,k)}<div class="bd"><b>${esc(s.to)}</b><div class="mut sm">${esc(s.id)} · ${esc(s.a)}<br>${esc(DR[s.dr])} · delivered ${esc(s.t)}</div>${s.sig?`<img class="sg" src="${s.sig}" alt="Signature">`:sigSVG(s.signer,k)}<div class="sm mut">Signed: ${esc(s.signer)}</div></div></div>`}).join("")};
+// PROOF: today's delivered stops plus past deliveries from the last few weeks
+const tm=["9:14am","9:48am","10:22am","10:57am","11:31am","12:06pm","1:12pm","1:45pm","2:20pm","2:58pm","3:34pm","4:05pm"];
+const PAST=[];CUST.forEach(c=>c.o.forEach(o=>{if(o.d>="2026-08-01")PAST.push({id:"#"+(3900+PAST.length*7%97+PAST.length),c:c.i,to:c.n,a:c.a[0],it:o.it,dr:(c.i+PAST.length)%3,t:tm[(c.i*5+PAST.length)%tm.length],date:o.d,done:true,signer:c.n,photo:null,sig:null})}));
+PAST.sort((a,b)=>b.date.localeCompare(a.date));
+const PK=s=>S.includes(s)?S.indexOf(s)+1:100+PAST.indexOf(s);
+const nrm=v=>String(v).toLowerCase();
+const drawProof=()=>{const q=nrm($("#pq").value.trim());const all=S.filter(s=>s.done).concat(PAST);
+const list=all.filter(s=>!q||[s.to,s.a,s.id,s.it,s.signer,DR[s.dr],s.date?fd(s.date):"today"].some(v=>nrm(v).includes(q)));
+$("#pcount").textContent=list.length+" of "+all.length+" deliveries";
+$("#proofs").innerHTML=list.length?list.map(s=>{const k=PK(s);return `<div class="pf">${s.photo?`<img class="ph" src="${s.photo}" alt="Door photo">`:photoSVG(s,k)}<div class="bd"><b>${esc(s.to)}</b><div class="mut sm">${esc(s.id)} · ${esc(s.a)}<br>${esc(DR[s.dr])} · ${s.date?esc(fd(s.date)):"Today"} at ${esc(s.t)}</div>${s.sig?`<img class="sg" src="${s.sig}" alt="Signature">`:sigSVG(s.signer,k)}<div class="sm mut">Signed: ${esc(s.signer)}</div></div></div>`}).join(""):`<p class="mut">No deliveries match “${esc($("#pq").value)}”.</p>`};
+$("#pq").addEventListener("input",drawProof);
 
 // TABS
-const tabs=["route","look","book","proof"];
+const tabs=["proof","look","route","book"];
 const show=t=>{tabs.forEach(x=>{$("#t-"+x).setAttribute("aria-selected",x==t);$("#v-"+x).hidden=x!=t})};
 tabs.forEach(t=>$("#t-"+t).onclick=()=>show(t));
 
@@ -297,4 +362,5 @@ drawRoute();drawBook();drawProof();
 }
 </script>
 
+<script src="/assets/site.js" defer></script>
 </body></html>
