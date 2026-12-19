@@ -311,6 +311,7 @@ async function planRoute(){
 /* route */
 function gLinks(pts){const out=[];for(let i=0;i<pts.length-1;i+=10){const s=pts.slice(i,i+11);out.push('https://www.google.com/maps/dir/?api=1&origin='+enc(s[0])+'&destination='+enc(s[s.length-1])+(s.length>2?'&waypoints='+s.slice(1,-1).map(enc).join('%7C'):'')+'&travelmode=driving')}return out}
 const apple=a=>'https://maps.apple.com/?daddr='+enc(a)+'&dirflg=d';
+function aLinks(pts){const out=[];for(let i=0;i<pts.length-1;i+=10){const s=pts.slice(i,i+11);out.push('https://maps.apple.com/directions?source='+enc(s[0])+'&destination='+enc(s[s.length-1])+s.slice(1,-1).map(w=>'&waypoint='+enc(w)).join('')+'&mode=driving')}return out}
 const hm=m=>m>=60?Math.floor(m/60)+'h '+Math.round(m%60)+'m':Math.round(m)+' min';
 function decode(str){let i=0,lat=0,lng=0;const pts=[];while(i<str.length){let b,sh=0,r=0;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);lat+=r&1?~(r>>1):r>>1;sh=0;r=0;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);lng+=r&1?~(r>>1):r>>1;pts.push([lat/1e5,lng/1e5])}return pts}
 function renderRoute(){
@@ -329,7 +330,7 @@ function renderRoute(){
   const links=gLinks(pts);const left=ord.filter(x=>!S.delivered[x.id]).length;
   el.innerHTML=`<div class="rp-sum"><div><b>${ord.length}</b>stops</div><div><b>${left}</b>still to deliver</div><div><b>${miles.toFixed(0)}</b>miles</div><div><b>${hm(drive)}</b>driving${drive>usual+4?', '+hm(drive-usual)+' of it traffic':''}</div>${backAt?`<div><b>${esc(tclock(backAt))}</b>back at start</div>`:''}</div>
   <div id="map" role="img" aria-label="Map of the route"></div>
-  <div class="rp-links">${links.map((u,i)=>`<a class="btn btn-dark" href="${esc(u)}" target="_blank" rel="noopener">${links.length>1?'Google Maps, part '+(i+1):'Whole route in Google Maps'}</a>`).join('')}${(()=>{const nx=ord.find(x=>!S.delivered[x.id]);return nx?`<a class="btn btn-line" href="${esc(apple(full(nx)))}" target="_blank" rel="noopener">Next stop in Apple Maps</a>`:''})()}<button class="btn btn-line" data-act="copy">Copy route</button>${[...Object.keys(S.proof||{}),...Object.keys(S.sig||{})].some(k=>P.order.includes(k))?`<button class="btn btn-line" data-act="sendall">Send all proof to shop</button>`:''}</div>
+  <div class="rp-links">${links.map((u,i)=>`<a class="btn btn-dark" href="${esc(u)}" target="_blank" rel="noopener">${links.length>1?'Google Maps, part '+(i+1):'Whole route in Google Maps'}</a>`).join('')}${aLinks(pts).map((u,i,a)=>`<a class="btn btn-dark" href="${esc(u)}" target="_blank" rel="noopener">${a.length>1?'Apple Maps, part '+(i+1):'Whole route in Apple Maps'}</a>`).join('')}<button class="btn btn-line" data-act="copy">Copy route</button>${[...Object.keys(S.proof||{}),...Object.keys(S.sig||{})].some(k=>P.order.includes(k))?`<button class="btn btn-line" data-act="sendall">Send all proof to shop</button>`:''}</div>
   <div class="rp-addr"><b>Addresses in order</b><ol>${ord.map(x=>'<li>'+esc(full(x))+'</li>').join('')}</ol></div>
   <ol class="rp-line"><li class="se"><span class="rp-dot">S</span><h3>Start</h3><div class="a">${esc(P.startAddr)}</div><div class="m">Leave ${esc(tclock(new Date(P.leaveLocal)))}</div></li>
   ${ord.map((x,i)=>`<li class="${S.delivered[x.id]?'done':''}" data-id="${esc(x.id)}"><span class="rp-dot">${S.delivered[x.id]?'✓':i+1}</span>
@@ -356,7 +357,7 @@ function drawMap(ord,legs,ret,P){
 }
 $('route').addEventListener('click',e=>{
   const b=e.target.closest('button[data-act]');if(!b)return;
-  if(b.dataset.act==='copy'){const ord=S.plan.order.map(id=>S.tickets.find(t=>t.id===id)).filter(Boolean);const txt=`Route for ${nice(S.day)}\nStart: ${S.plan.startAddr}\n`+ord.map((t,i)=>`${i+1}. ${t.recipient}${t.company?' ('+t.company+')':''} - ${full(t)}${t.phone?' - '+t.phone:''}${t.notes?' - '+t.notes:''}`).join('\n')+'\n\n'+gLinks([S.plan.startAddr,...ord.map(full),...(S.plan.back?[S.plan.startAddr]:[])]).join('\n');
+  if(b.dataset.act==='copy'){const ord=S.plan.order.map(id=>S.tickets.find(t=>t.id===id)).filter(Boolean);const txt=`Route for ${nice(S.day)}\nStart: ${S.plan.startAddr}\n`+ord.map((t,i)=>`${i+1}. ${t.recipient}${t.company?' ('+t.company+')':''} - ${full(t)}${t.phone?' - '+t.phone:''}${t.notes?' - '+t.notes:''}`).join('\n')+'\n\nGoogle Maps:\n'+gLinks([S.plan.startAddr,...ord.map(full),...(S.plan.back?[S.plan.startAddr]:[])]).join('\n')+'\n\nApple Maps:\n'+aLinks([S.plan.startAddr,...ord.map(full),...(S.plan.back?[S.plan.startAddr]:[])]).join('\n');
     navigator.clipboard?.writeText(txt).then(()=>st(3,'Route copied.'),()=>st(3,"Couldn't copy on this device."));return}
   if(b.dataset.act==='sendall'){sendProof(S.plan.order.filter(k=>S.proof?.[k]||S.sig?.[k]));return}
   const id=b.closest('li')?.dataset.id;if(!id)return;
