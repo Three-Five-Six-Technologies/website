@@ -92,6 +92,7 @@ function endpoint(name, handler) {
       }
       let data;
       try { data = await request.json(); } catch { return reply(400, { ok: false, error: 'Bad request' }); }
+      if (!(process.env.ROUTE_ACCESS_CODES || '').trim()) return reply(503, { ok: false, code: 'not_setup', error: "The planner isn't set up yet." });
       if (!codeOk(data && data.code)) return reply(401, { ok: false, code: 'bad_code', error: "That access code isn't valid." });
 
       let s;
