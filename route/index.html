@@ -227,12 +227,11 @@ async function post(path,body){
   return j;
 }
 function lock(msg){code='';store.set('rp-code','');$('app').hidden=true;$('gate').hidden=false;$('gst').textContent=msg||''}
-function unlockUI(){$('gate').hidden=true;$('app').hidden=false;putSettings();renderTickets();renderRoute();drawRuns()}
+function unlockUI(){$('gate').hidden=true;$('app').hidden=false;for(const f of[putSettings,renderTickets,renderRoute,drawRuns]){try{f()}catch(e){console.error(e)}}}
 $('gateform').addEventListener('submit',async e=>{e.preventDefault();const c=$('code').value.trim();if(!c)return;$('unlock').disabled=true;$('gst').textContent='Checking…';code=c;
   try{await post('route-check',{});store.set('rp-code',c);$('gst').textContent='';unlockUI()}catch(err){if(err.code!=='bad_code')code=c;$('gst').textContent=err.error;if(err.code==='paused'||err.code==='not_setup'){}}
   $('unlock').disabled=false});
 $('forget').onclick=()=>lock('');
-if(code)unlockUI();
 
 function putSettings(){$('start').value=S.start;$('day').value=S.day;$('leave').value=S.leave;$('back').checked=!!S.back}
 for(const k of['start','day','leave'])$(k).addEventListener('input',e=>{S[k]=e.target.value;if(k==='day'){S.tickets.forEach(t=>{if(t.date)t.include=t.date===S.day});renderTickets()}save()});
@@ -457,6 +456,7 @@ function drawRuns(){const runs=store.get('rp-runs',[]);const el=$('runs');if(!ru
   el.innerHTML=runs.map(r=>`<div class="rp-run"><span><b>${esc(nice(r.day))}</b> · ${r.plan?.order?.length||0} stops · ${Object.keys(r.delivered||{}).length} delivered</span><button class="btn btn-line" data-run="${esc(r.runId)}" style="min-height:40px;padding:6px 12px"${r.runId===S.runId?' disabled':''}>${r.runId===S.runId?'Open now':'Open'}</button></div>`).join('')}
 $('runs').addEventListener('click',e=>{const id=e.target.closest('[data-run]')?.dataset.run;const r=store.get('rp-runs',[]).find(x=>x.runId===id);if(!r)return;
   Object.assign(S,{runId:r.runId,day:r.day,tickets:r.tickets||[],plan:r.plan,delivered:r.delivered||{},proof:r.proof||{},sig:r.sig||{},synced:r.synced||{},deliveredAt:r.deliveredAt||{},gps:r.gps||{}});save();putSettings();renderTickets();renderRoute();drawRuns();$('routecard').scrollIntoView({behavior:'smooth'})});
+if(code)unlockUI();
 }
 </script>
 
