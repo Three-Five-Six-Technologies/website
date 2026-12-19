@@ -127,6 +127,7 @@
     <div class="rp-card">
       <h2 class="rp-h"><span class="rp-n">2</span>Check the stops</h2>
       <p class="rp-mut" id="tkhint">Tickets show up here once they're read, and the route is planned right away. Fix anything that looks wrong, then plan again.</p>
+      <div class="rp-row" id="bulk" hidden style="margin:0 0 12px"><button class="btn btn-line" id="allon" type="button">Select all</button><button class="btn btn-line" id="alloff" type="button">Clear all</button></div>
       <div id="tks"></div>
       <div class="rp-row"><button class="btn btn-line" id="addt">Add a stop by hand</button><button class="btn btn-dark" id="plan" disabled>Plan the route</button></div>
       <p class="rp-st" id="st2" role="status"></p>
@@ -280,7 +281,7 @@ function renderTickets(){
    <div class="rp-top"><label class="rp-chk" style="padding:0"><input type="checkbox" data-f="include"${t.include?' checked':''}><b>${esc(t.recipient||'New stop')}</b>${t.order?'&nbsp;<span class="rp-mut">#'+esc(t.order)+'</span>':''}</label><button class="btn btn-line" data-act="rm" style="min-height:40px;padding:6px 12px">Remove</button></div>
    <div>${t.date&&t.date!==S.day?`<span class="rp-tag w">For ${esc(nice(t.date))}</span>`:''}${t.unsure?.length?`<span class="rp-tag w">Check: ${esc(t.unsure.join(', '))}</span>`:''}${t.product?`<span class="rp-tag">${esc(t.product)}</span>`:''}</div>
    <div class="rp-grid">${F.map(([f,l,ty])=>`<label class="rp-f"><span>${l}</span><input data-f="${f}" type="${ty||'text'}" value="${esc(t[f])}"></label>`).join('')}</div></div>`).join('');
-  $('tkhint').hidden=!!S.tickets.length;
+  $('tkhint').hidden=!!S.tickets.length;$('bulk').hidden=!S.tickets.length;
   const n=S.tickets.filter(t=>t.include).length;$('plan').disabled=!n;$('plan').textContent=n?`Plan the route (${n} stop${n>1?'s':''})`:'Plan the route';
 }
 $('tks').addEventListener('input',e=>{const f=e.target.dataset.f,c=e.target.closest('.rp-tk');if(!f||!c)return;const t=S.tickets.find(x=>x.id===c.dataset.id);if(!t)return;
@@ -288,6 +289,7 @@ $('tks').addEventListener('input',e=>{const f=e.target.dataset.f,c=e.target.clos
 $('tks').addEventListener('click',e=>{if(e.target.closest('[data-act=rm]')){const id=e.target.closest('.rp-tk').dataset.id;S.tickets=S.tickets.filter(t=>t.id!==id);save();renderTickets()}});
 $('addt').onclick=()=>{const t=norm({date:S.day});S.tickets.push(t);renderTickets();save();document.querySelector(`[data-id="${t.id}"] input[data-f=recipient]`)?.focus()};
 $('plan').onclick=()=>planRoute();
+const setAll=v=>{S.tickets.forEach(t=>t.include=v);save();renderTickets()};$('allon').onclick=()=>setAll(true);$('alloff').onclick=()=>setAll(false);
 
 /* plan */
 async function planRoute(){
