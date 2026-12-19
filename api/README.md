@@ -20,3 +20,19 @@ to sales@). Hitting **Reply** on that email answers the customer directly.
 To change where a topic goes, edit `TOPICS` in `contact.js`. To add another
 sending mailbox, add it to the Exchange scope "Website contact form mailboxes"
 (and to `MAILBOXES` in `setup/setup.sh`).
+
+# Delivery route planner API
+
+Backs https://threefivesixtech.com/route (code in `src/functions/route.js`).
+Drivers with an access code upload photos of delivery tickets; Claude reads
+them, and Google's Routes API returns the fastest stop order with live traffic.
+
+- `POST /api/route-check`, `/api/route-read`, `/api/route-plan`, website origin only.
+- Access codes live in the `ROUTE_ACCESS_CODES` app setting (comma separated).
+  Add or remove one by editing that setting; no deploy needed.
+- Every call adds its cost to a monthly total in the `routeusage` table, and the
+  planner pauses itself at `ROUTE_MONTHLY_CAP_USD` until the 1st of next month.
+- Photos are sent to Claude and discarded; nothing about a route is stored on
+  the server. Recent routes are kept only in the driver's own browser.
+- One-time setup: `setup/route-setup.sh` in Azure Cloud Shell. It asks for the
+  Claude and Google keys (typed there, never committed) and the codes.

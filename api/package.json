@@ -5,6 +5,7 @@
   "description": "Contact form endpoint for threefivesixtech.com",
   "main": "src/functions/*.js",
   "dependencies": {
+    "@azure/data-tables": "^13.3.2",
     "@azure/functions": "^4.6.0"
   }
 }
