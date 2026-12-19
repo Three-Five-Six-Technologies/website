@@ -36,3 +36,13 @@ them, and Google's Routes API returns the fastest stop order with live traffic.
   the server. Recent routes are kept only in the driver's own browser.
 - One-time setup: `setup/route-setup.sh` in Azure Cloud Shell. It asks for the
   Claude and Google keys (typed there, never committed) and the codes.
+
+## Delivery records (proof photos and signatures)
+
+- When the driver marks a stop delivered on /route, the stop's details, proof photo
+  and signature are saved: details in table `deliveries`, images in the private blob
+  container `deliveryproof` (same storage account as `ROUTE_STORAGE`).
+- /route/orders searches them by name, address, phone or order number. It uses the
+  same access codes as the planner; there is also a demo with made-up orders.
+- `route-cleanup` runs daily and deletes records and images older than
+  `ROUTE_KEEP_DAYS` (default 365).
