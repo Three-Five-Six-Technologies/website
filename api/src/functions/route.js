@@ -108,7 +108,8 @@ function endpoint(name, handler, opts = {}) {
         return await handler(data, reply, context, s);
       } catch (e) {
         context.error(e);
-        return reply(502, { ok: false, code: 'upstream', error: 'Something went wrong. Try again.' });
+        const why = String((e && (e.code || e.name)) || '') + (e && e.message ? ': ' + String(e.message).replace(/AIza[0-9A-Za-z_-]{20,}|sk-ant-[\w-]+|AccountKey=[^;]+/g, '[secret]').slice(0, 200) : '');
+        return reply(502, { ok: false, code: 'upstream', error: 'Something went wrong. Try again.' + (why ? ' (' + why + ')' : '') });
       }
     },
   });
@@ -199,7 +200,8 @@ endpoint('route-plan', async (d, reply, context) => {
   if (!res.ok || !j || !Array.isArray(j.routes) || !j.routes.length) {
     context.error(`Google ${res.status}: ${JSON.stringify(j).slice(0, 500)}`);
     const g = (j && j.error) || {};
-    const why = [g.status, String(g.message || '').replace(/AIza[0-9A-Za-z_-]{20,}/g, '[key]').slice(0, 300)].filter(Boolean).join(': ');
+    let why = [g.status, String(g.message || '').replace(/AIza[0-9A-Za-z_-]{20,}/g, '[key]').slice(0, 300)].filter(Boolean).join(': ');
+    if (!why) why = res.ok ? `no route came back (HTTP 200, reply: ${JSON.stringify(j).slice(0, 160)})` : `HTTP ${res.status}${j ? '' : ', reply was not JSON'}`;
     const msg = res.status === 400 && /address|waypoint|geocod|location/i.test(why)
       ? "Google couldn't find one of the addresses. Check the street, city and ZIP on each stop."
       : "Couldn't plan the route right now.";
