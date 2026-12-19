@@ -76,6 +76,7 @@
 .rp-tags:empty{display:none}.rp-tk .rp-top{flex-wrap:nowrap;align-items:flex-start}.rp-tk .rp-top .rp-chk{flex:1 1 auto;min-width:0}.rp-tk input[type=checkbox]{flex:none;margin-top:1px}.rp-edit{min-height:40px!important;padding:6px 14px!important;flex:none}
 .rp-line li.done.slim .rp-acts,.rp-line li.done.slim .rp-proof,.rp-line li.done.slim .rp-note,.rp-line li.done.slim .a{display:none}
 .rp-line li.done.slim{padding-bottom:12px}
+.rp-warn{background:var(--red-bg);color:var(--red-ink);font-weight:600;border-radius:10px;padding:10px 14px;margin-bottom:12px}.rp-late{color:var(--red-ink);font-weight:700}
 .rp-startbox{position:relative;grid-column:1/-1}
 .rp-sug{position:absolute;left:0;right:0;top:72px;z-index:20;background:#fff;border:1.5px solid var(--rule);border-radius:10px;box-shadow:0 8px 24px rgba(15,27,45,.14);overflow:hidden}
 .rp-sug button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule-soft);padding:12px 14px;font:15px var(--sans);color:var(--ink);cursor:pointer;min-height:44px}
@@ -221,6 +222,7 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enc=encodeURIComponent,pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const hhmm=v=>{const[h,m]=String(v).split(':').map(Number);return isNaN(h)?String(v):((h%12)||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM')};
 const nice=s=>{const d=new Date(s+'T12:00');return isNaN(d)?(s||'no date'):d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
 const tclock=d=>d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 const full=t=>[t.address,t.city,((t.state||'')+' '+(t.zip||'')).trim()].filter(Boolean).join(', ');
@@ -259,7 +261,7 @@ $('clearp').onclick=()=>{photos=[];drawThumbs();st(1,'')};
 $('fresh').onclick=()=>{photos=[];S.tickets=[];S.plan=null;S.delivered={};S.proof={};S.sig={};S.synced={};S.deliveredAt={};S.gps={};delete S.completedAt;S.runId=null;save();drawThumbs();renderTickets();renderRoute();st(1,'Cleared. Add photos for the next run.')};
 
 let seq=0;
-function norm(r){const s=v=>String(v??'').trim();const t={id:'t'+Date.now().toString(36)+(seq++),order:s(r.order),recipient:s(r.recipient),company:s(r.company),address:s(r.address),city:s(r.city),state:s(r.state),zip:s(r.zip),phone:s(r.phone),date:s(r.date),product:s(r.product),notes:s(r.notes),isBusiness:!!r.isBusiness,unsure:Array.isArray(r.unsure)?r.unsure.map(s):[]};t.include=t.date?t.date===S.day:true;return t}
+function norm(r){const s=v=>String(v??'').trim();const t={id:'t'+Date.now().toString(36)+(seq++),order:s(r.order),recipient:s(r.recipient),company:s(r.company),address:s(r.address),city:s(r.city),state:s(r.state),zip:s(r.zip),phone:s(r.phone),date:s(r.date),product:s(r.product),notes:s(r.notes),isBusiness:!!r.isBusiness,unsure:Array.isArray(r.unsure)?r.unsure.map(s):[]};t.deliverBy=/^\d{1,2}:\d{2}$/.test(s(r.deliverBy))?s(r.deliverBy).padStart(5,'0'):(t.isBusiness?'17:00':'');t.include=t.date?t.date===S.day:true;return t}
 
 $('read').onclick=async()=>{
   if(!photos.length)return;$('read').disabled=true;
@@ -285,11 +287,11 @@ $('read').onclick=async()=>{
 
 /* tickets */
 const openTk=new Set(),seenTk=new Set();
-const F=[['recipient','Recipient'],['company','Business / C/O'],['address','Street'],['city','City'],['state','State'],['zip','ZIP'],['phone','Phone'],['date','Delivery date','date'],['notes','Notes for the driver']];
+const F=[['recipient','Recipient'],['company','Business / C/O'],['address','Street'],['city','City'],['state','State'],['zip','ZIP'],['phone','Phone'],['date','Delivery date','date'],['deliverBy','Deliver by','time'],['notes','Notes for the driver']];
 function renderTickets(){
   $('tks').innerHTML=S.tickets.map(t=>{const open=openTk.has(t.id)||!t.address||(t.unsure&&t.unsure.length&&!seenTk.has(t.id));if(open)openTk.add(t.id);seenTk.add(t.id);return `<div class="rp-tk${t.include?'':' off'}${open?' open':''}" data-id="${esc(t.id)}">
    <div class="rp-top"><div class="rp-chk" style="padding:0;align-items:flex-start"><input type="checkbox" data-f="include"${t.include?' checked':''} aria-label="Include ${esc(t.recipient||'this stop')}"><span><b>${esc(t.recipient||'New stop')}</b>${t.order?'&nbsp;<span class="rp-mut">#'+esc(t.order)+'</span>':''}<span class="rp-sub">${esc(full(t)||'No address yet')}</span></span></div><button class="btn btn-line rp-edit" data-act="edit" aria-expanded="${open}">${open?'Done':'Edit'}</button></div>
-   <div class="rp-tags">${t.date&&t.date!==S.day?`<span class="rp-tag w">For ${esc(nice(t.date))}</span>`:''}${t.unsure?.length?`<span class="rp-tag w">Check: ${esc(t.unsure.join(', '))}</span>`:''}${t.notes?`<span class="rp-tag">${esc(t.notes.length>40?t.notes.slice(0,38)+'…':t.notes)}</span>`:''}</div>
+   <div class="rp-tags">${t.date&&t.date!==S.day?`<span class="rp-tag w">For ${esc(nice(t.date))}</span>`:''}${t.deliverBy?`<span class="rp-tag">By ${esc(hhmm(t.deliverBy))}</span>`:''}${t.unsure?.length?`<span class="rp-tag w">Check: ${esc(t.unsure.join(', '))}</span>`:''}${t.notes?`<span class="rp-tag">${esc(t.notes.length>40?t.notes.slice(0,38)+'…':t.notes)}</span>`:''}</div>
    <div class="rp-body"><div class="rp-grid">${F.map(([f,l,ty])=>`<label class="rp-f"><span>${l}</span><input data-f="${f}" type="${ty||'text'}" value="${esc(t[f])}"></label>`).join('')}</div><div class="rp-row"><button class="btn btn-line" data-act="rm" style="min-height:40px;padding:6px 12px">Remove stop</button></div></div></div>`}).join('');
   $('tkhint').hidden=!!S.tickets.length;$('bulk').hidden=!S.tickets.length;
   const n=S.tickets.filter(t=>t.include).length;$('plan').disabled=!n;$('plan').textContent=n?`Plan the route (${n} stop${n>1?'s':''})`:'Plan the route';
@@ -329,8 +331,8 @@ async function planRoute(){
   $('plan').disabled=true;st(2,'Planning the fastest route with live traffic…');
   try{
     const leave=new Date(S.day+'T'+(S.leave||'09:00'));
-    const j=await post('route-plan',{start:S.start,back:S.back,leave:isNaN(leave)?'':leave.toISOString(),stops:stops.map(t=>({id:t.id,address:full(t)}))});
-    S.plan={order:j.order,legs:j.legs,returnLeg:j.returnLeg,start:j.start,departure:j.departure,leaveLocal:isNaN(leave)||leave<new Date()?new Date().toISOString():leave.toISOString(),back:S.back,startAddr:S.start};
+    const j=await post('route-plan',{start:S.start,back:S.back,leave:isNaN(leave)?'':leave.toISOString(),stops:stops.map(t=>({id:t.id,address:full(t),...(t.deliverBy&&S.day?{deadline:new Date(S.day+'T'+t.deliverBy).toISOString()}:{})}))});
+    S.plan={order:j.order,legs:j.legs,returnLeg:j.returnLeg,start:j.start,departure:j.departure,arrive:j.arrive||null,late:j.late||[],reordered:!!j.reordered,leaveLocal:isNaN(leave)||leave<new Date()?new Date().toISOString():leave.toISOString(),back:S.back,startAddr:S.start};
     S.delivered={};S.proof={};S.sig={};S.synced={};S.deliveredAt={};S.gps={};delete S.completedAt;S.runId='r'+Date.now();save();keepRun();
     st(2,'');renderRoute();$('routecard').scrollIntoView({behavior:'smooth'});
   }catch(e){st(2,e.error)}
@@ -354,19 +356,20 @@ function renderRoute(){
   const drive=legs.reduce((a,l)=>a+(l.minutes||0),0)+(ret?.minutes||0);
   const miles=legs.reduce((a,l)=>a+(l.miles||0),0)+(ret?.miles||0);
   const usual=legs.reduce((a,l)=>a+(l.usualMinutes||l.minutes||0),0)+(ret?(ret.usualMinutes||ret.minutes||0):0);
-  let t=new Date(P.leaveLocal);const eta=[];legs.forEach((l,i)=>{t=new Date(t.getTime()+(l.minutes||0)*60000);eta[i]=new Date(t);t=new Date(t.getTime()+5*60000)});
+  let t=new Date(P.leaveLocal);const eta=[];legs.forEach((l,i)=>{t=new Date(t.getTime()+(l.minutes||0)*60000);eta[i]=P.arrive&&P.arrive[i]?new Date(P.arrive[i]):new Date(t);t=new Date(t.getTime()+5*60000)});
+  const byOf=x=>x.deliverBy&&S.day?new Date(S.day+'T'+x.deliverBy):null;const lateIds=ord.filter((x,i)=>{const b=byOf(x);return b&&eta[i]&&eta[i]>b&&!S.delivered[x.id]}).map(x=>x.id);
   const backAt=ret?new Date(t.getTime()+(ret.minutes||0)*60000):null;
   const pts=[P.startAddr,...ord.map(full)];if(P.back)pts.push(P.startAddr);
   const links=gLinks(pts);const left=ord.filter(x=>!S.delivered[x.id]).length;
   el.innerHTML=`<div class="rp-sum"><div><b>${ord.length}</b>stops</div><div><b>${left}</b>still to deliver</div><div><b>${miles.toFixed(0)}</b>miles</div><div><b>${hm(drive)}</b>driving${drive>usual+4?', '+hm(drive-usual)+' of it traffic':''}</div>${backAt?`<div><b>${esc(tclock(backAt))}</b>back at start</div>`:''}</div>
-  <div id="map" role="img" aria-label="Map of the route"></div>
+  ${lateIds.length?`<div class="rp-warn">Can't make every deliver-by time: ${lateIds.map(id=>esc((ord.find(x=>x.id===id)||{}).recipient||'a stop')).join(', ')}. Consider calling ahead or leaving earlier.</div>`:(P.reordered?`<div class="rp-note" style="display:block;margin-bottom:12px">Order adjusted so every stop arrives before its deliver-by time.</div>`:'')}<div id="map" role="img" aria-label="Map of the route"></div>
   <div class="rp-links">${links.map((u,i)=>`<a class="btn btn-dark" href="${esc(u)}" target="_blank" rel="noopener">${links.length>1?'Google Maps, part '+(i+1):'Whole route in Google Maps'}</a>`).join('')}${aLinks(pts).map((u,i,a)=>`<a class="btn btn-dark" href="${esc(u)}" target="_blank" rel="noopener">${a.length>1?'Apple Maps, part '+(i+1):'Whole route in Apple Maps'}</a>`).join('')}<button class="btn btn-line" data-act="copy">Copy route</button>${[...Object.keys(S.proof||{}),...Object.keys(S.sig||{})].some(k=>P.order.includes(k))?`<button class="btn btn-line" data-act="sendall">Send all proof to shop</button>`:''}</div>
   <div class="rp-addr"><b>Addresses in order</b><ol>${ord.map(x=>'<li>'+esc(full(x))+'</li>').join('')}</ol></div>
   <ol class="rp-line"><li class="se"><span class="rp-dot">S</span><h3>Start</h3><div class="a">${esc(P.startAddr)}</div><div class="m">Leave ${esc(tclock(new Date(P.leaveLocal)))}</div></li>
   ${ord.map((x,i)=>`<li class="${S.delivered[x.id]?'done'+(openStop.has(x.id)?'':' slim'):''}" data-id="${esc(x.id)}"><span class="rp-dot">${S.delivered[x.id]?'✓':i+1}</span>
    <h3>${S.delivered[x.id]?`<button class="rp-link" data-act="toggle" style="font:inherit;color:inherit;text-decoration:none">${esc(x.recipient||'Stop')} ${openStop.has(x.id)?'▴':'▾'}</button>`:esc(x.recipient||'Stop')}${x.company?' <span class="rp-mut">'+esc(x.company)+'</span>':''}</h3>
    <div class="a">${esc(full(x))}</div>
-   <div class="m">${legs[i]?esc(legs[i].miles)+' mi · '+esc(hm(legs[i].minutes))+' drive · arrive about '+esc(tclock(eta[i])):''}${S.delivered[x.id]?' · delivered '+esc(S.delivered[x.id]):''}</div>
+   <div class="m">${legs[i]?esc(legs[i].miles)+' mi · '+esc(hm(legs[i].minutes))+' drive · arrive about '+esc(tclock(eta[i])):''}${x.deliverBy?` · <span class="${lateIds.includes(x.id)?'rp-late':''}">deliver by ${esc(hhmm(x.deliverBy))}${lateIds.includes(x.id)?' (running late)':''}</span>`:''}${S.delivered[x.id]?' · delivered '+esc(S.delivered[x.id]):''}</div>
    ${x.notes?`<div class="rp-note">${esc(x.notes)}</div>`:''}
    ${S.delivered[x.id]?(S.synced?.[x.id]?'<div class="m">✓ Saved to shop records</div>':'<div class="m">Not saved to shop records yet · <button class="rp-link" data-act="sync">Retry</button></div>'):''}
    <div class="rp-acts"><a class="btn btn-line" href="${esc(apple(full(x)))}" target="_blank" rel="noopener">Apple Maps</a><a class="btn btn-line" href="${esc('https://www.google.com/maps/dir/?api=1&destination='+enc(full(x))+'&travelmode=driving')}" target="_blank" rel="noopener">Google Maps</a>${x.phone?`<a class="btn btn-line" href="tel:${esc(x.phone.replace(/[^\d+]/g,''))}">Call ${esc(x.phone)}</a>`:''}${S.delivered[x.id]?`<button class="btn btn-line" data-act="done">Undo delivered</button>`:`<button class="btn btn-dark" data-act="photo">Delivered + photo</button><button class="btn btn-line" data-act="done">Delivered, no photo</button>`}${S.sig?.[x.id]?'':'<button class="btn btn-line" data-act="sign">Get signature</button>'}</div>
@@ -502,6 +505,16 @@ function drawRuns(){const runs=store.get('rp-runs',[]);const el=$('runs');if(!ru
 $('runs').addEventListener('click',e=>{const id=e.target.closest('[data-run]')?.dataset.run;const r=store.get('rp-runs',[]).find(x=>x.runId===id);if(!r)return;
   Object.assign(S,{runId:r.runId,day:r.day,tickets:r.tickets||[],plan:r.plan,delivered:r.delivered||{},proof:r.proof||{},sig:r.sig||{},synced:r.synced||{},deliveredAt:r.deliveredAt||{},gps:r.gps||{},completedAt:r.completedAt||undefined});save();putSettings();renderTickets();renderRoute();drawRuns();$('routecard').scrollIntoView({behavior:'smooth'})});
 if(code)unlockUI();
+
+/* keep trying to save delivered stops that haven't reached the shop's records (no signal, etc.) */
+const syncing=new Set();
+const _syncStop=syncStop;
+syncStop=async function(id){if(syncing.has(id))return;syncing.add(id);try{await _syncStop(id)}finally{syncing.delete(id)}};
+function retryPending(){if(!code||!S.plan||!S.runId||navigator.onLine===false)return;for(const k of S.plan.order||[])if(S.delivered[k]&&!S.synced?.[k])syncStop(k)}
+addEventListener('online',retryPending);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')retryPending()});
+setInterval(retryPending,60000);
+setTimeout(retryPending,1500);
 }
 </script>
 

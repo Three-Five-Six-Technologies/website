@@ -130,6 +130,7 @@ For each ticket give:
 - product: the item ordered, in a few words
 - notes: delivery instructions on the ticket, such as "Please knock loudly", "Saturday okay", or a number to call if it can't be delivered. Leave out substitution wording like "similar" or "same color harmony".
 - isBusiness: true if it goes to a business, office, hospital or "C/O" a company
+- deliverBy: the latest delivery time if the ticket gives one ("by noon", "before 3pm", "9-12"), as 24-hour HH:MM, else ""
 - unsure: names of any fields you could not read clearly, else []
 Ignore other handwriting such as times, initials or check marks, unless it is a delivery instruction.
 Answer with JSON only: {"tickets":[...]}`;
@@ -177,150 +178,98 @@ endpoint('route-plan', async (d, reply, context) => {
   // Always plan the loop back to the start; when the driver isn't going back, the last leg is dropped.
   const ll = start.match(/^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/);
   const startWp = ll ? { location: { latLng: { latitude: Number(ll[1]), longitude: Number(ll[2]) } } } : { address: start };
-  const body = {
-    origin: startWp,
-    destination: startWp,
-    intermediates: stops.map((s) => ({ address: s.address })),
-    travelMode: 'DRIVE',
-    routingPreference: 'TRAFFIC_AWARE',
-    optimizeWaypointOrder: true,
-    languageCode: 'en-US',
-    units: 'IMPERIAL',
-  };
-  const leave = Date.parse(d.leave);
-  if (Number.isFinite(leave) && leave > Date.now() + 60_000) body.departureTime = new Date(leave).toISOString();
+  const leaveAsked = Date.parse(d.leave);
+  const leaveMs = Number.isFinite(leaveAsked) && leaveAsked > Date.now() ? leaveAsked : Date.now();
+  const deadline = new Map();
+  for (const x of (Array.isArray(d.stops) ? d.stops : [])) { const t = Date.parse(x && x.deadline); if (Number.isFinite(t)) deadline.set(clean(x.id, 60), t); }
 
-  const res = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Goog-Api-Key': process.env.GOOGLE_MAPS_KEY,
-      'X-Goog-FieldMask': 'routes.optimizedIntermediateWaypointIndex,routes.polyline.encodedPolyline,routes.legs.duration,routes.legs.staticDuration,routes.legs.distanceMeters,routes.legs.startLocation,routes.legs.endLocation,routes.legs.polyline.encodedPolyline',
-    },
-    body: JSON.stringify(body),
-  });
-  const j = await res.json().catch(() => null);
-  if (!res.ok || !j || !Array.isArray(j.routes) || !j.routes.length) {
-    context.error(`Google ${res.status}: ${JSON.stringify(j).slice(0, 500)}`);
-    const g = (j && j.error) || {};
-    let why = [g.status, String(g.message || '').replace(/AIza[0-9A-Za-z_-]{20,}/g, '[key]').slice(0, 300)].filter(Boolean).join(': ');
-    if (!why) why = res.ok ? `no route came back (HTTP 200, reply: ${JSON.stringify(j).slice(0, 160)})` : `HTTP ${res.status}${j ? '' : ', reply was not JSON'}`;
-    const msg = res.status === 400 && /address|waypoint|geocod|location/i.test(why)
-      ? "Google couldn't find one of the addresses. Check the street, city and ZIP on each stop."
-      : "Couldn't plan the route right now.";
-    return reply(502, { ok: false, code: 'upstream', error: why ? `${msg} Google said: ${why}` : `${msg} Try again.` });
-  }
-  await addSpend(PLAN_COST, true).catch((e) => context.error(e));
-
-  const r = j.routes[0];
-  const idx = Array.isArray(r.optimizedIntermediateWaypointIndex) && r.optimizedIntermediateWaypointIndex.length === stops.length
-    ? r.optimizedIntermediateWaypointIndex : stops.map((_, i) => i);
-  const legs = (r.legs || []).map((l) => ({
-    minutes: Math.round(secs(l.duration) / 60),
-    usualMinutes: Math.round(secs(l.staticDuration || l.duration) / 60),
-    miles: Math.round(((l.distanceMeters || 0) / 1609.344) * 10) / 10,
-    end: l.endLocation && l.endLocation.latLng ? { lat: l.endLocation.latLng.latitude, lng: l.endLocation.latLng.longitude } : null,
-    polyline: (l.polyline && l.polyline.encodedPolyline) || '',
-  }));
-  const s0 = r.legs && r.legs[0] && r.legs[0].startLocation && r.legs[0].startLocation.latLng;
-  return reply(200, {
-    ok: true,
-    order: idx.map((i) => stops[i].id),
-    legs: legs.slice(0, stops.length),
-    returnLeg: legs[stops.length] || null,
-    start: s0 ? { lat: s0.latitude, lng: s0.longitude } : null,
-    departure: body.departureTime || new Date().toISOString(),
-  });
-});
-
-// ---- delivery records: proof photos and signatures, searchable by the shop ----
-// Records live in table "deliveries" and images in private blob container "deliveryproof".
-// Nothing is public: every read needs the access code. A daily timer deletes records,
-// photos and signatures older than ROUTE_KEEP_DAYS (default 365).
-const KEEP_DAYS = Number(process.env.ROUTE_KEEP_DAYS || 365);
-const ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
-let dtable, dReady = false, container, cReady = false;
-async function deliveries() {
-  if (!dtable) dtable = TableClient.fromConnectionString(process.env.ROUTE_STORAGE, 'deliveries');
-  if (!dReady) { try { await dtable.createTable(); } catch (e) { if (e.statusCode !== 409) throw e; } dReady = true; }
-  return dtable;
-}
-async function proofs() {
-  if (!container) container = BlobServiceClient.fromConnectionString(process.env.ROUTE_STORAGE).getContainerClient('deliveryproof');
-  if (!cReady) { await container.createIfNotExists(); cReady = true; } // private by default
-  return container;
-}
-const FIELDS = ['order', 'recipient', 'company', 'address', 'city', 'state', 'zip', 'phone', 'product', 'notes', 'date', 'signedBy', 'deliveredAt'];
-
-endpoint('route-proof-save', async (d, reply) => {
-  const id = clean(d.id, 100);
-  if (!ID_RE.test(id)) return reply(400, { ok: false, error: 'Bad record id.' });
-  const r = d.record || {};
-  const row = { partitionKey: 'd', rowKey: id };
-  for (const f of FIELDS) if (typeof r[f] === 'string') row[f] = clean(r[f], f === 'notes' ? 500 : 200);
-  const ms = Date.parse(row.deliveredAt || '');
-  row.deliveredMs = Number.isFinite(ms) ? ms : Date.now();
-  if (Number.isFinite(Number(r.lat)) && Number.isFinite(Number(r.lng))) { row.lat = Number(r.lat); row.lng = Number(r.lng); }
-  const c = await proofs();
-  for (const [key, name, type] of [['photo', 'photo.jpg', 'image/jpeg'], ['sig', 'signature.png', 'image/png']]) {
-    const b64 = d[key];
-    if (typeof b64 !== 'string' || !b64) continue;
-    if (b64.length > 4_000_000 || !/^[A-Za-z0-9+/=]+$/.test(b64)) return reply(400, { ok: false, error: 'That image is too large.' });
-    const buf = Buffer.from(b64, 'base64');
-    await c.getBlockBlobClient(`${id}/${name}`).uploadData(buf, { blobHTTPHeaders: { blobContentType: type } });
-    row[key === 'photo' ? 'hasPhoto' : 'hasSig'] = true;
-  }
-  await (await deliveries()).upsertEntity(row, 'Merge');
-  return reply(200, { ok: true });
-}, { ignoreCap: true });
-
-endpoint('route-orders', async (d, reply) => {
-  const words = clean(d.q, 120).toLowerCase().split(/\s+/).filter(Boolean);
-  const t = await deliveries();
-  const rows = [];
-  for await (const e of t.listEntities({ queryOptions: { filter: odata`PartitionKey eq 'd'` } })) {
-    const hay = FIELDS.map((f) => e[f] || '').join(' ').toLowerCase().replace(/[^a-z0-9#@. ]/g, ' ') + ' ' + String(e.phone || '').replace(/\D/g, '');
-    if (words.every((w) => hay.includes(w.replace(/[^a-z0-9#@.]/g, '')))) {
-      const o = { id: e.rowKey, deliveredMs: e.deliveredMs, hasPhoto: !!e.hasPhoto, hasSig: !!e.hasSig, lat: e.lat, lng: e.lng };
-      for (const f of FIELDS) o[f] = e[f] || '';
-      rows.push(o);
+  async function google(order, optimize) {
+    const body = {
+      origin: startWp, destination: startWp,
+      intermediates: order.map((i) => ({ address: stops[i].address })),
+      travelMode: 'DRIVE', routingPreference: 'TRAFFIC_AWARE', optimizeWaypointOrder: optimize,
+      languageCode: 'en-US', units: 'IMPERIAL',
+    };
+    if (leaveMs > Date.now() + 60_000) body.departureTime = new Date(leaveMs).toISOString();
+    const res = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': process.env.GOOGLE_MAPS_KEY,
+        'X-Goog-FieldMask': 'routes.optimizedIntermediateWaypointIndex,routes.legs.duration,routes.legs.staticDuration,routes.legs.distanceMeters,routes.legs.startLocation,routes.legs.endLocation,routes.legs.polyline.encodedPolyline',
+      },
+      body: JSON.stringify(body),
+    });
+    const j = await res.json().catch(() => null);
+    if (!res.ok || !j || !Array.isArray(j.routes) || !j.routes.length) {
+      context.error(`Google ${res.status}: ${JSON.stringify(j).slice(0, 500)}`);
+      const g = (j && j.error) || {};
+      let why = [g.status, String(g.message || '').replace(/AIza[0-9A-Za-z_-]{20,}/g, '[key]').slice(0, 300)].filter(Boolean).join(': ');
+      if (!why) why = res.ok ? `no route came back (HTTP 200, reply: ${JSON.stringify(j).slice(0, 160)})` : `HTTP ${res.status}${j ? '' : ', reply was not JSON'}`;
+      const msg = res.status === 400 && /address|waypoint|geocod|location/i.test(why)
+        ? "Google couldn't find one of the addresses. Check the street, city and ZIP on each stop."
+        : "Couldn't plan the route right now.";
+      const err = new Error('google'); err.reply = { ok: false, code: 'upstream', error: `${msg} Google said: ${why}` }; throw err;
     }
-    if (rows.length > 5000) break;
+    await addSpend(PLAN_COST, true).catch((e) => context.error(e));
+    const r = j.routes[0];
+    const opt = optimize && Array.isArray(r.optimizedIntermediateWaypointIndex) && r.optimizedIntermediateWaypointIndex.length === order.length
+      ? r.optimizedIntermediateWaypointIndex.map((k) => order[k]) : order;
+    const legs = (r.legs || []).map((l) => ({
+      seconds: secs(l.duration),
+      minutes: Math.round(secs(l.duration) / 60),
+      usualMinutes: Math.round(secs(l.staticDuration || l.duration) / 60),
+      miles: Math.round(((l.distanceMeters || 0) / 1609.344) * 10) / 10,
+      end: l.endLocation && l.endLocation.latLng ? { lat: l.endLocation.latLng.latitude, lng: l.endLocation.latLng.longitude } : null,
+      polyline: (l.polyline && l.polyline.encodedPolyline) || '',
+    }));
+    // arrival times (5 minutes at each stop) and lateness against deliver-by times
+    let t = leaveMs, lateMin = 0; const arrive = [], late = [];
+    opt.forEach((k, i) => {
+      t += (legs[i] ? legs[i].seconds : 0) * 1000; arrive.push(new Date(t).toISOString());
+      const dl = deadline.get(stops[k].id);
+      if (dl && t > dl) { late.push(stops[k].id); lateMin += (t - dl) / 60000; }
+      t += 5 * 60000;
+    });
+    const s0 = r.legs && r.legs[0] && r.legs[0].startLocation && r.legs[0].startLocation.latLng;
+    const total = legs.reduce((a, l) => a + l.seconds, 0);
+    return { order: opt, legs, arrive, late, lateMin, total, start: s0 ? { lat: s0.latitude, lng: s0.longitude } : null };
   }
-  rows.sort((a, b) => (b.deliveredMs || 0) - (a.deliveredMs || 0));
-  return reply(200, { ok: true, total: rows.length, orders: rows.slice(0, 100), keepDays: KEEP_DAYS });
-}, { ignoreCap: true });
 
-endpoint('route-proof-get', async (d, reply) => {
-  const id = clean(d.id, 100);
-  const kind = d.kind === 'sig' ? 'signature.png' : 'photo.jpg';
-  if (!ID_RE.test(id)) return reply(400, { ok: false, error: 'Bad record id.' });
-  const blob = (await proofs()).getBlockBlobClient(`${id}/${kind}`);
+  let plan;
   try {
-    const buf = await blob.downloadToBuffer();
-    return reply(200, { ok: true, type: kind.endsWith('png') ? 'image/png' : 'image/jpeg', data: buf.toString('base64') });
+    plan = await google(stops.map((_, i) => i), true);
+    // Fastest order misses a deliver-by time: try putting deadline stops first (in fastest order, then by deadline)
+    if (plan.late.length) {
+      const has = (k) => deadline.has(stops[k].id);
+      const tries = [
+        [...plan.order.filter(has), ...plan.order.filter((k) => !has(k))],
+        [...plan.order.filter(has).sort((a, b) => deadline.get(stops[a].id) - deadline.get(stops[b].id)), ...plan.order.filter((k) => !has(k))],
+      ];
+      const seen = new Set([plan.order.join(',')]);
+      for (const o of tries) {
+        if (seen.has(o.join(','))) continue; seen.add(o.join(','));
+        const p2 = await google(o, false);
+        if (p2.lateMin < plan.lateMin - 0.5) { p2.reordered = true; plan = p2; }
+        if (!plan.late.length) break;
+      }
+    }
   } catch (e) {
-    if (e.statusCode === 404) return reply(404, { ok: false, error: 'No image saved for this delivery.' });
+    if (e.reply) return reply(502, e.reply);
     throw e;
   }
-}, { ignoreCap: true });
-
-app.timer('route-cleanup', {
-  schedule: '0 15 9 * * *', // daily, 09:15 UTC
-  handler: async (_t, context) => {
-    if (!process.env.ROUTE_STORAGE) return;
-    const cutoff = Date.now() - KEEP_DAYS * 86400000;
-    const t = await deliveries(), c = await proofs();
-    let n = 0;
-    for await (const e of t.listEntities({ queryOptions: { filter: odata`PartitionKey eq 'd'` } })) {
-      if (!(Number(e.deliveredMs) < cutoff)) continue;
-      await c.getBlockBlobClient(`${e.rowKey}/photo.jpg`).deleteIfExists();
-      await c.getBlockBlobClient(`${e.rowKey}/signature.png`).deleteIfExists();
-      await t.deleteEntity('d', e.rowKey);
-      n++;
-    }
-    context.log(`route-cleanup removed ${n} deliveries older than ${KEEP_DAYS} days`);
-  },
+  const n = stops.length;
+  return reply(200, {
+    ok: true,
+    order: plan.order.map((i) => stops[i].id),
+    legs: plan.legs.slice(0, n).map(({ seconds, ...l }) => l),
+    returnLeg: plan.legs[n] ? (({ seconds, ...l }) => l)(plan.legs[n]) : null,
+    start: plan.start,
+    arrive: plan.arrive,
+    late: plan.late,
+    reordered: !!plan.reordered,
+    departure: new Date(leaveMs).toISOString(),
+  });
 });
 
 // Address suggestions for the start field (Places API (New) autocomplete).
