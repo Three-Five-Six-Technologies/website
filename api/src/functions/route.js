@@ -23,6 +23,7 @@ const PRICE_OUT = Number(process.env.ROUTE_PRICE_OUT_PER_MTOK || 10);
 const PLAN_COST = Number(process.env.ROUTE_PLAN_COST_USD || 0.015);
 const CAP = Number(process.env.ROUTE_MONTHLY_CAP_USD || 10);
 const MAX_STOPS = 25;
+const PLACES_COST = Number(process.env.ROUTE_PLACES_COST_USD || 0.003);
 
 const clean = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
@@ -174,9 +175,11 @@ endpoint('route-plan', async (d, reply, context) => {
   if (!start || !stops.length) return reply(400, { ok: false, error: 'Add a start address and at least one stop.' });
 
   // Always plan the loop back to the start; when the driver isn't going back, the last leg is dropped.
+  const ll = start.match(/^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/);
+  const startWp = ll ? { location: { latLng: { latitude: Number(ll[1]), longitude: Number(ll[2]) } } } : { address: start };
   const body = {
-    origin: { address: start },
-    destination: { address: start },
+    origin: startWp,
+    destination: startWp,
     intermediates: stops.map((s) => ({ address: s.address })),
     travelMode: 'DRIVE',
     routingPreference: 'TRAFFIC_AWARE',
@@ -318,4 +321,30 @@ app.timer('route-cleanup', {
     }
     context.log(`route-cleanup removed ${n} deliveries older than ${KEEP_DAYS} days`);
   },
+});
+
+// Address suggestions for the start field (Places API (New) autocomplete).
+endpoint('route-places', async (d, reply, context) => {
+  if (!process.env.GOOGLE_MAPS_KEY) return reply(503, { ok: false, code: 'not_setup', error: "The planner isn't set up yet." });
+  const q = clean(d.q, 200);
+  if (q.length < 4) return reply(200, { ok: true, suggestions: [] });
+  const body = { input: q, includedRegionCodes: ['us'] };
+  const session = clean(d.session, 64);
+  if (/^[A-Za-z0-9-]{8,64}$/.test(session)) body.sessionToken = session;
+  const lat = Number(d.lat), lng = Number(d.lng);
+  if (Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng)) body.locationBias = { circle: { center: { latitude: lat, longitude: lng }, radius: 50000 } };
+  const res = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': process.env.GOOGLE_MAPS_KEY, 'X-Goog-FieldMask': 'suggestions.placePrediction.text.text' },
+    body: JSON.stringify(body),
+  });
+  const j = await res.json().catch(() => null);
+  if (!res.ok) {
+    context.error(`Places ${res.status}: ${JSON.stringify(j).slice(0, 300)}`);
+    return reply(502, { ok: false, code: 'upstream', error: 'Address suggestions are not available right now.' });
+  }
+  await addSpend(PLACES_COST, false).catch((e) => context.error(e));
+  const suggestions = ((j && j.suggestions) || []).map((x) => x.placePrediction && x.placePrediction.text && x.placePrediction.text.text).filter(Boolean).slice(0, 5)
+    .map((t) => t.replace(/, USA$/, ''));
+  return reply(200, { ok: true, suggestions });
 });
