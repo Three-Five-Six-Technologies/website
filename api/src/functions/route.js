@@ -198,10 +198,12 @@ endpoint('route-plan', async (d, reply, context) => {
   const j = await res.json().catch(() => null);
   if (!res.ok || !j || !Array.isArray(j.routes) || !j.routes.length) {
     context.error(`Google ${res.status}: ${JSON.stringify(j).slice(0, 500)}`);
-    const msg = res.status === 400
+    const g = (j && j.error) || {};
+    const why = [g.status, String(g.message || '').replace(/AIza[0-9A-Za-z_-]{20,}/g, '[key]').slice(0, 300)].filter(Boolean).join(': ');
+    const msg = res.status === 400 && /address|waypoint|geocod|location/i.test(why)
       ? "Google couldn't find one of the addresses. Check the street, city and ZIP on each stop."
-      : "Couldn't plan the route right now. Try again.";
-    return reply(502, { ok: false, code: 'upstream', error: msg });
+      : "Couldn't plan the route right now.";
+    return reply(502, { ok: false, code: 'upstream', error: why ? `${msg} Google said: ${why}` : `${msg} Try again.` });
   }
   await addSpend(PLAN_COST, true).catch((e) => context.error(e));
 
