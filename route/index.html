@@ -66,6 +66,7 @@
 .rp-note{display:inline-block;background:var(--amber-bg);color:var(--amber-ink);font-weight:600;font-size:14px;padding:3px 9px;border-radius:6px;margin-top:4px}
 .rp-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .rp-acts .btn{padding:9px 14px;font-size:15px;min-height:44px}
+.rp-proof{display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap}.rp-proof img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--rule)}
 .rp-link{background:none;border:0;color:var(--green-ink);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
 .rp-run{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--rule-soft);color:var(--ink)}
 .rp-pin{width:30px;height:30px;border-radius:50%;background:#fff;border:4px solid #0a6e52;color:#0f1b2d;font:800 13px/22px var(--sans);text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.35)}
@@ -88,7 +89,7 @@
   <div class="page-hero-grid"><div class="margin">
     <h1>Delivery route planner</h1>
     <p class="lead">Snap your delivery tickets. We read the addresses and give you the fastest order with live traffic, a map of the route, and one-tap Apple Maps and Google Maps links.</p>
-    <p class="meta-line">Free for invited drivers. Photos aren't stored; they're read and thrown away.</p>
+    <p class="meta-line">Free for invited drivers. Ticket photos are read and thrown away. Proof-of-delivery photos stay on your phone until you send them.</p>
   </div></div>
 </div></section>
 
@@ -131,6 +132,7 @@
     <div class="rp-card" id="routecard">
       <h2 class="rp-h"><span class="rp-n">3</span>Drive the route</h2>
       <div id="route"><p class="rp-mut">Your route, map and links show up here.</p></div>
+      <input id="cam" type="file" accept="image/*" capture="environment" hidden>
       <p class="rp-st" id="st3" role="status"></p>
     </div>
 
@@ -234,7 +236,7 @@ $('photos').addEventListener('change',e=>{const fs=[...e.target.files];e.target.
 const dz=$('drop');for(const ev of['dragover','dragenter'])dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')});dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
 dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');addFiles([...(e.dataTransfer?.files||[])].filter(f=>/^image\//.test(f.type)))});
 $('clearp').onclick=()=>{photos=[];drawThumbs();st(1,'')};
-$('fresh').onclick=()=>{photos=[];S.tickets=[];S.plan=null;S.delivered={};S.runId=null;save();drawThumbs();renderTickets();renderRoute();st(1,'Cleared. Add photos for the next run.')};
+$('fresh').onclick=()=>{photos=[];S.tickets=[];S.plan=null;S.delivered={};S.proof={};S.runId=null;save();drawThumbs();renderTickets();renderRoute();st(1,'Cleared. Add photos for the next run.')};
 
 let seq=0;
 function norm(r){const s=v=>String(v??'').trim();const t={id:'t'+Date.now().toString(36)+(seq++),order:s(r.order),recipient:s(r.recipient),company:s(r.company),address:s(r.address),city:s(r.city),state:s(r.state),zip:s(r.zip),phone:s(r.phone),date:s(r.date),product:s(r.product),notes:s(r.notes),isBusiness:!!r.isBusiness,unsure:Array.isArray(r.unsure)?r.unsure.map(s):[]};t.include=t.date?t.date===S.day:true;return t}
@@ -288,7 +290,7 @@ async function planRoute(){
     const leave=new Date(S.day+'T'+(S.leave||'09:00'));
     const j=await post('route-plan',{start:S.start,back:S.back,leave:isNaN(leave)?'':leave.toISOString(),stops:stops.map(t=>({id:t.id,address:full(t)}))});
     S.plan={order:j.order,legs:j.legs,returnLeg:j.returnLeg,start:j.start,departure:j.departure,leaveLocal:isNaN(leave)||leave<new Date()?new Date().toISOString():leave.toISOString(),back:S.back,startAddr:S.start};
-    S.delivered={};S.runId='r'+Date.now();save();keepRun();
+    S.delivered={};S.proof={};S.runId='r'+Date.now();save();keepRun();
     st(2,'');renderRoute();$('routecard').scrollIntoView({behavior:'smooth'});
   }catch(e){st(2,e.error)}
   renderTickets();
@@ -315,7 +317,7 @@ function renderRoute(){
   const links=gLinks(pts);const left=ord.filter(x=>!S.delivered[x.id]).length;
   el.innerHTML=`<div class="rp-sum"><div><b>${ord.length}</b>stops</div><div><b>${left}</b>still to deliver</div><div><b>${miles.toFixed(0)}</b>miles</div><div><b>${hm(drive)}</b>driving${drive>usual+4?', '+hm(drive-usual)+' of it traffic':''}</div>${backAt?`<div><b>${esc(tclock(backAt))}</b>back at start</div>`:''}</div>
   <div id="map" role="img" aria-label="Map of the route"></div>
-  <div class="rp-links">${links.map((u,i)=>`<a class="btn btn-dark" href="${esc(u)}" target="_blank" rel="noopener">${links.length>1?'Google Maps, part '+(i+1):'Whole route in Google Maps'}</a>`).join('')}${(()=>{const nx=ord.find(x=>!S.delivered[x.id]);return nx?`<a class="btn btn-line" href="${esc(apple(full(nx)))}" target="_blank" rel="noopener">Next stop in Apple Maps</a>`:''})()}<button class="btn btn-line" data-act="copy">Copy route</button></div>
+  <div class="rp-links">${links.map((u,i)=>`<a class="btn btn-dark" href="${esc(u)}" target="_blank" rel="noopener">${links.length>1?'Google Maps, part '+(i+1):'Whole route in Google Maps'}</a>`).join('')}${(()=>{const nx=ord.find(x=>!S.delivered[x.id]);return nx?`<a class="btn btn-line" href="${esc(apple(full(nx)))}" target="_blank" rel="noopener">Next stop in Apple Maps</a>`:''})()}<button class="btn btn-line" data-act="copy">Copy route</button>${Object.keys(S.proof||{}).some(k=>P.order.includes(k))?`<button class="btn btn-line" data-act="sendall">Send all proof photos</button>`:''}</div>
   <div class="rp-addr"><b>Addresses in order</b><ol>${ord.map(x=>'<li>'+esc(full(x))+'</li>').join('')}</ol></div>
   <ol class="rp-line"><li class="se"><span class="rp-dot">S</span><h3>Start</h3><div class="a">${esc(P.startAddr)}</div><div class="m">Leave ${esc(tclock(new Date(P.leaveLocal)))}</div></li>
   ${ord.map((x,i)=>`<li class="${S.delivered[x.id]?'done':''}" data-id="${esc(x.id)}"><span class="rp-dot">${S.delivered[x.id]?'✓':i+1}</span>
@@ -323,9 +325,11 @@ function renderRoute(){
    <div class="a">${esc(full(x))}</div>
    <div class="m">${legs[i]?esc(legs[i].miles)+' mi · '+esc(hm(legs[i].minutes))+' drive · arrive about '+esc(tclock(eta[i])):''}${S.delivered[x.id]?' · delivered '+esc(S.delivered[x.id]):''}</div>
    ${x.notes?`<div class="rp-note">${esc(x.notes)}</div>`:''}
-   <div class="rp-acts"><a class="btn btn-line" href="${esc(apple(full(x)))}" target="_blank" rel="noopener">Apple Maps</a><a class="btn btn-line" href="${esc('https://www.google.com/maps/dir/?api=1&destination='+enc(full(x))+'&travelmode=driving')}" target="_blank" rel="noopener">Google Maps</a>${x.phone?`<a class="btn btn-line" href="tel:${esc(x.phone.replace(/[^\d+]/g,''))}">Call ${esc(x.phone)}</a>`:''}<button class="btn ${S.delivered[x.id]?'btn-line':'btn-dark'}" data-act="done">${S.delivered[x.id]?'Undo':'Delivered'}</button></div></li>`).join('')}
+   <div class="rp-acts"><a class="btn btn-line" href="${esc(apple(full(x)))}" target="_blank" rel="noopener">Apple Maps</a><a class="btn btn-line" href="${esc('https://www.google.com/maps/dir/?api=1&destination='+enc(full(x))+'&travelmode=driving')}" target="_blank" rel="noopener">Google Maps</a>${x.phone?`<a class="btn btn-line" href="tel:${esc(x.phone.replace(/[^\d+]/g,''))}">Call ${esc(x.phone)}</a>`:''}${S.delivered[x.id]?`<button class="btn btn-line" data-act="done">Undo delivered</button>`:`<button class="btn btn-dark" data-act="photo">Delivered + photo</button><button class="btn btn-line" data-act="done">Delivered, no photo</button>`}</div>
+   ${S.proof?.[x.id]?`<div class="rp-proof"><img data-proof="${esc(x.id)}" alt="Proof of delivery photo for ${esc(x.recipient||'this stop')}"><button class="btn btn-line" data-act="send">Send photo to shop</button><button class="btn btn-line" data-act="photo">Retake</button></div>`:''}</li>`).join('')}
   ${P.back?`<li class="se"><span class="rp-dot">E</span><h3>Back to start</h3><div class="a">${esc(P.startAddr)}</div>${ret?`<div class="m">${esc(ret.miles)} mi · ${esc(hm(ret.minutes))}</div>`:''}</li>`:''}</ol>`;
   drawMap(ord,legs,ret,P);
+  loadThumbs();
 }
 function drawMap(ord,legs,ret,P){
   if(!window.L){$('map').textContent='The map could not load. The links below still work.';return}
@@ -342,17 +346,57 @@ $('route').addEventListener('click',e=>{
   const b=e.target.closest('button[data-act]');if(!b)return;
   if(b.dataset.act==='copy'){const ord=S.plan.order.map(id=>S.tickets.find(t=>t.id===id)).filter(Boolean);const txt=`Route for ${nice(S.day)}\nStart: ${S.plan.startAddr}\n`+ord.map((t,i)=>`${i+1}. ${t.recipient}${t.company?' ('+t.company+')':''} - ${full(t)}${t.phone?' - '+t.phone:''}${t.notes?' - '+t.notes:''}`).join('\n')+'\n\n'+gLinks([S.plan.startAddr,...ord.map(full),...(S.plan.back?[S.plan.startAddr]:[])]).join('\n');
     navigator.clipboard?.writeText(txt).then(()=>st(3,'Route copied.'),()=>st(3,"Couldn't copy on this device."));return}
+  if(b.dataset.act==='sendall'){sendProof(S.plan.order.filter(k=>S.proof?.[k]));return}
   const id=b.closest('li')?.dataset.id;if(!id)return;
+  if(b.dataset.act==='photo'){camFor=id;locate();$('cam').click();return}
+  if(b.dataset.act==='send'){sendProof([id]);return}
   if(S.delivered[id])delete S.delivered[id];else S.delivered[id]=tclock(new Date());
   save();keepRun();renderRoute();
 });
 
+/* proof of delivery photos: stamped, kept on this phone (IndexedDB), shared to the shop */
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('rp-proof',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const idbDo=async(mode,fn)=>{const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('p',mode);const q=fn(tx.objectStore('p'));tx.oncomplete=()=>res(q?.result);tx.onerror=()=>rej(tx.error)})};
+const putProof=(k,blob)=>idbDo('readwrite',s=>s.put(blob,k));
+const getProof=k=>idbDo('readonly',s=>s.get(k));
+let camFor=null,here=null;
+function locate(){here=null;try{navigator.geolocation?.getCurrentPosition(p=>{here=p.coords},()=>{},{enableHighAccuracy:true,timeout:8000,maximumAge:60000})}catch{}}
+$('cam').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';const id=camFor;camFor=null;if(!f||!id)return;
+  const t=S.tickets.find(x=>x.id===id);if(!t)return;
+  st(3,'Saving the proof photo…');
+  try{
+    const bmp=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+    const w=Math.round(bmp.width*k),h=Math.round(bmp.height*k);
+    const now=new Date();
+    const lines=[`Delivered ${now.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})} ${tclock(now)}${t.order?'  ·  Order #'+t.order:''}`,`${t.recipient||''}${t.company?' ('+t.company+')':''}  ·  ${full(t)}`];
+    if(here)lines.push(`GPS ${here.latitude.toFixed(5)}, ${here.longitude.toFixed(5)}  (±${Math.round(here.accuracy)} m)`);
+    const fs=Math.max(16,Math.round(w/42)),pad=Math.round(fs*.6),band=lines.length*fs*1.35+pad*2;
+    const c=document.createElement('canvas');c.width=w;c.height=h+band;const g=c.getContext('2d');
+    g.drawImage(bmp,0,0,w,h);g.fillStyle='#0f1b2d';g.fillRect(0,h,w,band);g.fillStyle='#fff';g.font=`600 ${fs}px Archivo, Arial, sans-serif`;g.textBaseline='top';
+    lines.forEach((l,i)=>{let txt=l;while(g.measureText(txt).width>w-pad*2&&txt.length>8)txt=txt.slice(0,-2);if(txt!==l)txt=txt.slice(0,-1)+'…';g.fillText(txt,pad,h+pad+i*fs*1.35)});
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+    await putProof(S.runId+':'+id,blob);
+    S.proof=S.proof||{};S.proof[id]=true;if(!S.delivered[id])S.delivered[id]=tclock(now);
+    save();keepRun();renderRoute();st(3,`Proof photo saved for ${t.recipient||'this stop'}.`);
+  }catch(err){st(3,"Couldn't save that photo. Try again.")}
+});
+async function loadThumbs(){for(const img of document.querySelectorAll('img[data-proof]')){try{const b=await getProof(S.runId+':'+img.dataset.proof);if(b)img.src=URL.createObjectURL(b)}catch{}}}
+async function sendProof(ids){
+  const files=[];for(const id of ids){try{const b=await getProof(S.runId+':'+id);const t=S.tickets.find(x=>x.id===id);if(b)files.push(new File([b],`delivered-${(t?.order||t?.recipient||id).toString().replace(/[^\w-]+/g,'-')}.jpg`,{type:'image/jpeg'}))}catch{}}
+  if(!files.length){st(3,'No proof photos found on this phone.');return}
+  const text=files.length>1?`Proof of delivery, ${files.length} stops`:'Proof of delivery';
+  if(navigator.canShare?.({files})){try{await navigator.share({files,title:text,text});return}catch(e){if(e?.name==='AbortError')return}}
+  files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove()});
+  st(3,files.length>1?'Photos downloaded. Attach them to a text or email to the shop.':'Photo downloaded. Attach it to a text or email to the shop.');
+}
+
 /* recent routes on this device */
-function keepRun(){if(!S.runId)return;const runs=store.get('rp-runs',[]).filter(r=>r.runId!==S.runId);runs.unshift({runId:S.runId,day:S.day,tickets:S.tickets,plan:S.plan,delivered:S.delivered,created:Date.now()});store.set('rp-runs',runs.slice(0,10));drawRuns()}
+function keepRun(){if(!S.runId)return;const runs=store.get('rp-runs',[]).filter(r=>r.runId!==S.runId);runs.unshift({runId:S.runId,day:S.day,tickets:S.tickets,plan:S.plan,delivered:S.delivered,proof:S.proof||{},created:Date.now()});store.set('rp-runs',runs.slice(0,10));drawRuns()}
 function drawRuns(){const runs=store.get('rp-runs',[]);const el=$('runs');if(!runs.length){el.textContent='None yet.';return}
   el.innerHTML=runs.map(r=>`<div class="rp-run"><span><b>${esc(nice(r.day))}</b> · ${r.plan?.order?.length||0} stops · ${Object.keys(r.delivered||{}).length} delivered</span><button class="btn btn-line" data-run="${esc(r.runId)}" style="min-height:40px;padding:6px 12px"${r.runId===S.runId?' disabled':''}>${r.runId===S.runId?'Open now':'Open'}</button></div>`).join('')}
 $('runs').addEventListener('click',e=>{const id=e.target.closest('[data-run]')?.dataset.run;const r=store.get('rp-runs',[]).find(x=>x.runId===id);if(!r)return;
-  Object.assign(S,{runId:r.runId,day:r.day,tickets:r.tickets||[],plan:r.plan,delivered:r.delivered||{}});save();putSettings();renderTickets();renderRoute();drawRuns();$('routecard').scrollIntoView({behavior:'smooth'})});
+  Object.assign(S,{runId:r.runId,day:r.day,tickets:r.tickets||[],plan:r.plan,delivered:r.delivered||{},proof:r.proof||{}});save();putSettings();renderTickets();renderRoute();drawRuns();$('routecard').scrollIntoView({behavior:'smooth'})});
 }
 </script>
 
