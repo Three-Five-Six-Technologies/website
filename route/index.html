@@ -92,7 +92,7 @@
   <div class="page-hero-grid"><div class="margin">
     <h1>Delivery route planner</h1>
     <p class="lead">Snap your delivery tickets. We read the addresses and give you the fastest order with live traffic, a map of the route, and one-tap Apple Maps and Google Maps links.</p>
-    <p class="meta-line">Free for invited drivers. Ticket photos are read and thrown away. Proof-of-delivery photos and signatures stay on your phone until you send them.</p>
+    <p class="meta-line">Free for invited drivers. Ticket photos are read and thrown away. Each delivery's proof photo and signature are saved to the shop's records for one year.</p>
   </div></div>
 </div></section>
 
@@ -150,7 +150,7 @@
     <div class="rp-card">
       <h2 class="rp-h">Recent routes on this phone</h2>
       <div id="runs" class="rp-mut">None yet.</div>
-      <p class="rp-mut" style="margin-top:14px"><button class="rp-link" id="forget">Use a different access code</button></p>
+      <p class="rp-mut" style="margin-top:14px"><a href="/route/orders/">Search past deliveries</a> · <button class="rp-link" id="forget">Use a different access code</button></p>
     </div>
   </div>
 
@@ -247,7 +247,7 @@ $('photos').addEventListener('change',e=>{const fs=[...e.target.files];e.target.
 const dz=$('drop');for(const ev of['dragover','dragenter'])dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')});dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
 dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');addFiles([...(e.dataTransfer?.files||[])].filter(f=>/^image\//.test(f.type)))});
 $('clearp').onclick=()=>{photos=[];drawThumbs();st(1,'')};
-$('fresh').onclick=()=>{photos=[];S.tickets=[];S.plan=null;S.delivered={};S.proof={};S.sig={};S.runId=null;save();drawThumbs();renderTickets();renderRoute();st(1,'Cleared. Add photos for the next run.')};
+$('fresh').onclick=()=>{photos=[];S.tickets=[];S.plan=null;S.delivered={};S.proof={};S.sig={};S.synced={};S.deliveredAt={};S.gps={};S.runId=null;save();drawThumbs();renderTickets();renderRoute();st(1,'Cleared. Add photos for the next run.')};
 
 let seq=0;
 function norm(r){const s=v=>String(v??'').trim();const t={id:'t'+Date.now().toString(36)+(seq++),order:s(r.order),recipient:s(r.recipient),company:s(r.company),address:s(r.address),city:s(r.city),state:s(r.state),zip:s(r.zip),phone:s(r.phone),date:s(r.date),product:s(r.product),notes:s(r.notes),isBusiness:!!r.isBusiness,unsure:Array.isArray(r.unsure)?r.unsure.map(s):[]};t.include=t.date?t.date===S.day:true;return t}
@@ -302,7 +302,7 @@ async function planRoute(){
     const leave=new Date(S.day+'T'+(S.leave||'09:00'));
     const j=await post('route-plan',{start:S.start,back:S.back,leave:isNaN(leave)?'':leave.toISOString(),stops:stops.map(t=>({id:t.id,address:full(t)}))});
     S.plan={order:j.order,legs:j.legs,returnLeg:j.returnLeg,start:j.start,departure:j.departure,leaveLocal:isNaN(leave)||leave<new Date()?new Date().toISOString():leave.toISOString(),back:S.back,startAddr:S.start};
-    S.delivered={};S.proof={};S.sig={};S.runId='r'+Date.now();save();keepRun();
+    S.delivered={};S.proof={};S.sig={};S.synced={};S.deliveredAt={};S.gps={};S.runId='r'+Date.now();save();keepRun();
     st(2,'');renderRoute();$('routecard').scrollIntoView({behavior:'smooth'});
   }catch(e){st(2,e.error)}
   renderTickets();
@@ -338,6 +338,7 @@ function renderRoute(){
    <div class="a">${esc(full(x))}</div>
    <div class="m">${legs[i]?esc(legs[i].miles)+' mi · '+esc(hm(legs[i].minutes))+' drive · arrive about '+esc(tclock(eta[i])):''}${S.delivered[x.id]?' · delivered '+esc(S.delivered[x.id]):''}</div>
    ${x.notes?`<div class="rp-note">${esc(x.notes)}</div>`:''}
+   ${S.delivered[x.id]?(S.synced?.[x.id]?'<div class="m">✓ Saved to shop records</div>':'<div class="m">Not saved to shop records yet · <button class="rp-link" data-act="sync">Retry</button></div>'):''}
    <div class="rp-acts"><a class="btn btn-line" href="${esc(apple(full(x)))}" target="_blank" rel="noopener">Apple Maps</a><a class="btn btn-line" href="${esc('https://www.google.com/maps/dir/?api=1&destination='+enc(full(x))+'&travelmode=driving')}" target="_blank" rel="noopener">Google Maps</a>${x.phone?`<a class="btn btn-line" href="tel:${esc(x.phone.replace(/[^\d+]/g,''))}">Call ${esc(x.phone)}</a>`:''}${S.delivered[x.id]?`<button class="btn btn-line" data-act="done">Undo delivered</button>`:`<button class="btn btn-dark" data-act="photo">Delivered + photo</button><button class="btn btn-line" data-act="done">Delivered, no photo</button>`}${S.sig?.[x.id]?'':'<button class="btn btn-line" data-act="sign">Get signature</button>'}</div>
    ${S.proof?.[x.id]||S.sig?.[x.id]?`<div class="rp-proof">${S.proof?.[x.id]?`<img data-proof="${esc(x.id)}" alt="Proof of delivery photo for ${esc(x.recipient||'this stop')}">`:''}${S.sig?.[x.id]?`<img data-proof="${esc(x.id)}:sig" alt="Signature for ${esc(x.recipient||'this stop')}" style="background:#fff">`:''}<button class="btn btn-line" data-act="send">Send to shop</button>${S.proof?.[x.id]?'<button class="btn btn-line" data-act="photo">Retake photo</button>':''}${S.sig?.[x.id]?'<button class="btn btn-line" data-act="sign">Sign again</button>':''}</div>`:''}</li>`).join('')}
   ${P.back?`<li class="se"><span class="rp-dot">E</span><h3>Back to start</h3><div class="a">${esc(P.startAddr)}</div>${ret?`<div class="m">${esc(ret.miles)} mi · ${esc(hm(ret.minutes))}</div>`:''}</li>`:''}</ol>`;
@@ -364,8 +365,9 @@ $('route').addEventListener('click',e=>{
   if(b.dataset.act==='photo'){camFor=id;locate();$('cam').click();return}
   if(b.dataset.act==='send'){sendProof([id]);return}
   if(b.dataset.act==='sign'){openSig(id);return}
-  if(S.delivered[id])delete S.delivered[id];else S.delivered[id]=tclock(new Date());
-  save();keepRun();renderRoute();
+  if(b.dataset.act==='sync'){syncStop(id);return}
+  if(S.delivered[id]){delete S.delivered[id];if(S.synced)delete S.synced[id]}else{S.delivered[id]=tclock(new Date());S.deliveredAt=S.deliveredAt||{};S.deliveredAt[id]=new Date().toISOString()}
+  save();keepRun();renderRoute();if(S.delivered[id])syncStop(id);
 });
 
 /* proof of delivery photos: stamped, kept on this phone (IndexedDB), shared to the shop */
@@ -392,7 +394,8 @@ $('cam').addEventListener('change',async e=>{
     const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
     await putProof(S.runId+':'+id,blob);
     S.proof=S.proof||{};S.proof[id]=true;if(!S.delivered[id])S.delivered[id]=tclock(now);
-    save();keepRun();renderRoute();st(3,`Proof photo saved for ${t.recipient||'this stop'}.`);
+    S.deliveredAt=S.deliveredAt||{};if(!S.deliveredAt[id])S.deliveredAt[id]=now.toISOString();if(here){S.gps=S.gps||{};S.gps[id]={lat:here.latitude,lng:here.longitude}}
+    save();keepRun();renderRoute();st(3,`Proof photo saved for ${t.recipient||'this stop'}.`);syncStop(id);
   }catch(err){st(3,"Couldn't save that photo. Try again.")}
 });
 
@@ -419,9 +422,24 @@ $('sigsave').onclick=async()=>{
   if(here)lines.push(`GPS ${here.latitude.toFixed(5)}, ${here.longitude.toFixed(5)}  (±${Math.round(here.accuracy)} m)`);
   g.font='600 28px Archivo, Arial, sans-serif';lines.forEach((l,i)=>g.fillText(l,48,120+sh+30+i*40,W-96));
   try{const blob=await new Promise(res=>c.toBlob(res,'image/png'));await putProof(S.runId+':'+id+':sig',blob);
-    S.sig=S.sig||{};S.sig[id]=name;if(!S.delivered[id])S.delivered[id]=tclock(now);save();keepRun();$('sigdlg').close();renderRoute();st(3,`Signature saved for ${t.recipient||'this stop'}.`)}
+    S.sig=S.sig||{};S.sig[id]=name;if(!S.delivered[id])S.delivered[id]=tclock(now);S.deliveredAt=S.deliveredAt||{};if(!S.deliveredAt[id])S.deliveredAt[id]=now.toISOString();if(here){S.gps=S.gps||{};S.gps[id]={lat:here.latitude,lng:here.longitude}}save();keepRun();$('sigdlg').close();renderRoute();st(3,`Signature saved for ${t.recipient||'this stop'}.`);syncStop(id)}
   catch{$('sigst').textContent="Couldn't save the signature. Try again."}
 };
+
+/* save each delivery (with its photo and signature) to the shop's records */
+const b64=blob=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]);f.onerror=rej;f.readAsDataURL(blob)});
+async function syncStop(id){
+  const t=S.tickets.find(x=>x.id===id);if(!t||!S.runId)return;
+  const rec={order:t.order,recipient:t.recipient,company:t.company,address:t.address,city:t.city,state:t.state,zip:t.zip,phone:t.phone,product:t.product,notes:t.notes,date:t.date,signedBy:typeof S.sig?.[id]==='string'?S.sig[id]:'',deliveredAt:S.deliveredAt?.[id]||new Date().toISOString(),...(S.gps?.[id]||{})};
+  const body={id:(S.runId+'_'+id).replace(/[^\w-]/g,''),record:rec};
+  try{
+    if(S.proof?.[id]){const b=await getProof(S.runId+':'+id);if(b)body.photo=await b64(b)}
+    if(S.sig?.[id]){const b=await getProof(S.runId+':'+id+':sig');if(b)body.sig=await b64(b)}
+    await post('route-proof-save',body);
+    S.synced=S.synced||{};S.synced[id]=true;
+  }catch(e){if(S.synced)delete S.synced[id];st(3,"Couldn't save to the shop's records"+(e.error?': '+e.error:'')+'. Tap Retry under the stop.')}
+  save();keepRun();renderRoute();
+}
 async function loadThumbs(){for(const img of document.querySelectorAll('img[data-proof]')){try{const b=await getProof(S.runId+':'+img.dataset.proof);if(b)img.src=URL.createObjectURL(b)}catch{}}}
 async function sendProof(ids){
   const files=[];for(const id of ids){const t=S.tickets.find(x=>x.id===id);const nm=(t?.order||t?.recipient||id).toString().replace(/[^\w-]+/g,'-');
@@ -434,11 +452,11 @@ async function sendProof(ids){
 }
 
 /* recent routes on this device */
-function keepRun(){if(!S.runId)return;const runs=store.get('rp-runs',[]).filter(r=>r.runId!==S.runId);runs.unshift({runId:S.runId,day:S.day,tickets:S.tickets,plan:S.plan,delivered:S.delivered,proof:S.proof||{},sig:S.sig||{},created:Date.now()});store.set('rp-runs',runs.slice(0,10));drawRuns()}
+function keepRun(){if(!S.runId)return;const runs=store.get('rp-runs',[]).filter(r=>r.runId!==S.runId);runs.unshift({runId:S.runId,day:S.day,tickets:S.tickets,plan:S.plan,delivered:S.delivered,proof:S.proof||{},sig:S.sig||{},synced:S.synced||{},deliveredAt:S.deliveredAt||{},gps:S.gps||{},created:Date.now()});store.set('rp-runs',runs.slice(0,10));drawRuns()}
 function drawRuns(){const runs=store.get('rp-runs',[]);const el=$('runs');if(!runs.length){el.textContent='None yet.';return}
   el.innerHTML=runs.map(r=>`<div class="rp-run"><span><b>${esc(nice(r.day))}</b> · ${r.plan?.order?.length||0} stops · ${Object.keys(r.delivered||{}).length} delivered</span><button class="btn btn-line" data-run="${esc(r.runId)}" style="min-height:40px;padding:6px 12px"${r.runId===S.runId?' disabled':''}>${r.runId===S.runId?'Open now':'Open'}</button></div>`).join('')}
 $('runs').addEventListener('click',e=>{const id=e.target.closest('[data-run]')?.dataset.run;const r=store.get('rp-runs',[]).find(x=>x.runId===id);if(!r)return;
-  Object.assign(S,{runId:r.runId,day:r.day,tickets:r.tickets||[],plan:r.plan,delivered:r.delivered||{},proof:r.proof||{},sig:r.sig||{}});save();putSettings();renderTickets();renderRoute();drawRuns();$('routecard').scrollIntoView({behavior:'smooth'})});
+  Object.assign(S,{runId:r.runId,day:r.day,tickets:r.tickets||[],plan:r.plan,delivered:r.delivered||{},proof:r.proof||{},sig:r.sig||{},synced:r.synced||{},deliveredAt:r.deliveredAt||{},gps:r.gps||{}});save();putSettings();renderTickets();renderRoute();drawRuns();$('routecard').scrollIntoView({behavior:'smooth'})});
 }
 </script>
 

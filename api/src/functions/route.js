@@ -9,7 +9,8 @@
 // ROUTE_MONTHLY_CAP_USD. App settings (set by setup/route-setup.sh):
 //   ANTHROPIC_API_KEY, GOOGLE_MAPS_KEY, ROUTE_ACCESS_CODES, ROUTE_STORAGE, ROUTE_MONTHLY_CAP_USD
 const { app } = require('@azure/functions');
-const { TableClient } = require('@azure/data-tables');
+const { TableClient, odata } = require('@azure/data-tables');
+const { BlobServiceClient } = require('@azure/storage-blob');
 const crypto = require('node:crypto');
 
 const DOMAIN = 'threefivesixtech.com';
@@ -80,7 +81,7 @@ function parseJson(text) {
   return null;
 }
 
-function endpoint(name, handler) {
+function endpoint(name, handler, opts = {}) {
   app.http(name, {
     methods: ['POST'],
     authLevel: 'anonymous',
@@ -100,7 +101,7 @@ function endpoint(name, handler) {
         context.error(e);
         return reply(503, { ok: false, code: 'not_setup', error: "The planner isn't set up yet." });
       }
-      if (s.usd >= CAP) {
+      if (s.usd >= CAP && !opts.ignoreCap) {
         return reply(429, { ok: false, code: 'paused', error: 'The planner reached its monthly limit and is paused until the 1st.' });
       }
       try {
@@ -223,4 +224,94 @@ endpoint('route-plan', async (d, reply, context) => {
     start: s0 ? { lat: s0.latitude, lng: s0.longitude } : null,
     departure: body.departureTime || new Date().toISOString(),
   });
+});
+
+// ---- delivery records: proof photos and signatures, searchable by the shop ----
+// Records live in table "deliveries" and images in private blob container "deliveryproof".
+// Nothing is public: every read needs the access code. A daily timer deletes records,
+// photos and signatures older than ROUTE_KEEP_DAYS (default 365).
+const KEEP_DAYS = Number(process.env.ROUTE_KEEP_DAYS || 365);
+const ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
+let dtable, dReady = false, container, cReady = false;
+async function deliveries() {
+  if (!dtable) dtable = TableClient.fromConnectionString(process.env.ROUTE_STORAGE, 'deliveries');
+  if (!dReady) { try { await dtable.createTable(); } catch (e) { if (e.statusCode !== 409) throw e; } dReady = true; }
+  return dtable;
+}
+async function proofs() {
+  if (!container) container = BlobServiceClient.fromConnectionString(process.env.ROUTE_STORAGE).getContainerClient('deliveryproof');
+  if (!cReady) { await container.createIfNotExists(); cReady = true; } // private by default
+  return container;
+}
+const FIELDS = ['order', 'recipient', 'company', 'address', 'city', 'state', 'zip', 'phone', 'product', 'notes', 'date', 'signedBy', 'deliveredAt'];
+
+endpoint('route-proof-save', async (d, reply) => {
+  const id = clean(d.id, 100);
+  if (!ID_RE.test(id)) return reply(400, { ok: false, error: 'Bad record id.' });
+  const r = d.record || {};
+  const row = { partitionKey: 'd', rowKey: id };
+  for (const f of FIELDS) if (typeof r[f] === 'string') row[f] = clean(r[f], f === 'notes' ? 500 : 200);
+  const ms = Date.parse(row.deliveredAt || '');
+  row.deliveredMs = Number.isFinite(ms) ? ms : Date.now();
+  if (Number.isFinite(Number(r.lat)) && Number.isFinite(Number(r.lng))) { row.lat = Number(r.lat); row.lng = Number(r.lng); }
+  const c = await proofs();
+  for (const [key, name, type] of [['photo', 'photo.jpg', 'image/jpeg'], ['sig', 'signature.png', 'image/png']]) {
+    const b64 = d[key];
+    if (typeof b64 !== 'string' || !b64) continue;
+    if (b64.length > 4_000_000 || !/^[A-Za-z0-9+/=]+$/.test(b64)) return reply(400, { ok: false, error: 'That image is too large.' });
+    const buf = Buffer.from(b64, 'base64');
+    await c.getBlockBlobClient(`${id}/${name}`).uploadData(buf, { blobHTTPHeaders: { blobContentType: type } });
+    row[key === 'photo' ? 'hasPhoto' : 'hasSig'] = true;
+  }
+  await (await deliveries()).upsertEntity(row, 'Merge');
+  return reply(200, { ok: true });
+}, { ignoreCap: true });
+
+endpoint('route-orders', async (d, reply) => {
+  const words = clean(d.q, 120).toLowerCase().split(/\s+/).filter(Boolean);
+  const t = await deliveries();
+  const rows = [];
+  for await (const e of t.listEntities({ queryOptions: { filter: odata`PartitionKey eq 'd'` } })) {
+    const hay = FIELDS.map((f) => e[f] || '').join(' ').toLowerCase().replace(/[^a-z0-9#@. ]/g, ' ') + ' ' + String(e.phone || '').replace(/\D/g, '');
+    if (words.every((w) => hay.includes(w.replace(/[^a-z0-9#@.]/g, '')))) {
+      const o = { id: e.rowKey, deliveredMs: e.deliveredMs, hasPhoto: !!e.hasPhoto, hasSig: !!e.hasSig, lat: e.lat, lng: e.lng };
+      for (const f of FIELDS) o[f] = e[f] || '';
+      rows.push(o);
+    }
+    if (rows.length > 5000) break;
+  }
+  rows.sort((a, b) => (b.deliveredMs || 0) - (a.deliveredMs || 0));
+  return reply(200, { ok: true, total: rows.length, orders: rows.slice(0, 100), keepDays: KEEP_DAYS });
+}, { ignoreCap: true });
+
+endpoint('route-proof-get', async (d, reply) => {
+  const id = clean(d.id, 100);
+  const kind = d.kind === 'sig' ? 'signature.png' : 'photo.jpg';
+  if (!ID_RE.test(id)) return reply(400, { ok: false, error: 'Bad record id.' });
+  const blob = (await proofs()).getBlockBlobClient(`${id}/${kind}`);
+  try {
+    const buf = await blob.downloadToBuffer();
+    return reply(200, { ok: true, type: kind.endsWith('png') ? 'image/png' : 'image/jpeg', data: buf.toString('base64') });
+  } catch (e) {
+    if (e.statusCode === 404) return reply(404, { ok: false, error: 'No image saved for this delivery.' });
+    throw e;
+  }
+}, { ignoreCap: true });
+
+app.timer('route-cleanup', {
+  schedule: '0 15 9 * * *', // daily, 09:15 UTC
+  handler: async (_t, context) => {
+    if (!process.env.ROUTE_STORAGE) return;
+    const cutoff = Date.now() - KEEP_DAYS * 86400000;
+    const t = await deliveries(), c = await proofs();
+    let n = 0;
+    for await (const e of t.listEntities({ queryOptions: { filter: odata`PartitionKey eq 'd'` } })) {
+      if (!(Number(e.deliveredMs) < cutoff)) continue;
+      await c.getBlockBlobClient(`${e.rowKey}/photo.jpg`).deleteIfExists();
+      await c.getBlockBlobClient(`${e.rowKey}/signature.png`).deleteIfExists();
+      await t.deleteEntity('d', e.rowKey);
+      n++;
+    }
+    context.log(`route-cleanup removed ${n} deliveries older than ${KEEP_DAYS} days`);
+  },
 });
